@@ -18,9 +18,12 @@ if TYPE_CHECKING:
 
 
 class ConceptService:
-    """Reads concepts and their facts across companies through the repository Protocols, so unit tests can pass fakes.
+    """Reads concepts and their facts across companies through the repository Protocols.
 
-    Each list returns up to `page.limit + 1` rows, the extra one telling `build_page` another page follows.
+    Unit tests pass fakes of them.
+
+    Each list returns up to `page.limit + 1` rows,
+    the extra one telling `build_page` another page follows.
     """
 
     def __init__(self, concepts: ConceptRepository, facts: FactRepository) -> None:

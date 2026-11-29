@@ -6,10 +6,10 @@ if TYPE_CHECKING:
 
 
 class ConceptRepository(Protocol):
-    """The concept reads a service depends on: Postgres in the application, a fake in unit tests."""
+    """The concept reads a service depends on: Postgres in the app, a fake in unit tests."""
 
     async def list_concepts(self, page: PageRequest[ConceptSortKey]) -> list[ConceptDetails]:
-        """Return up to `page.limit + 1` concepts after `page.after`, sorted by taxonomy, then concept."""
+        """Return up to `page.limit + 1` concepts after `page.after`, by taxonomy, then concept."""
         ...
 
     async def get_concept(self, taxonomy: str, concept: str) -> ConceptDetails | None:

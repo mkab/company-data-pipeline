@@ -43,7 +43,7 @@ def app_raising_a_not_found_error() -> FastAPI:
 
 
 def app_raising_a_database_unreachable_error() -> FastAPI:
-    """Return an app whose one route raises a `DatabaseUnreachableError`, as `ping_database` does."""
+    """Return an app whose one route raises `DatabaseUnreachableError`, as `ping_database` does."""
     app = FastAPI()
     add_exception_handlers(app)
 

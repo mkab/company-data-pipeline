@@ -4,7 +4,8 @@ from http import HTTPStatus
 def sentence_case(phrase: str) -> str:
     """Return the phrase in sentence case, keeping its first word and every acronym as they are.
 
-    `"Not Found"` becomes `"Not found"`, and `"HTTP Version Not Supported"` becomes `"HTTP version not supported"`.
+    `"Not Found"` becomes `"Not found"`,
+    and `"HTTP Version Not Supported"` becomes `"HTTP version not supported"`.
     """
     first_word, *other_words = phrase.split(" ")
     words = [first_word]

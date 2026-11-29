@@ -1,4 +1,6 @@
-"""The curated drift check: `python -m pipeline.curated.drift`, run by `make curated-drift` in CI after `dbt build`.
+"""The curated drift check: `python -m pipeline.curated.drift`.
+
+`make curated-drift` runs it in CI, after `dbt build`.
 
 It compares the columns dbt built in `curated` with the ones `pipeline.curated.models` declares,
 by name, type and nullability, and fails on any difference,
@@ -33,7 +35,8 @@ BUILT_COLUMNS_QUERY = sa.text(
 def declared_columns(metadata: MetaData, dialect: Dialect) -> set[ColumnShape]:
     """Return the columns of every table on `metadata`, with their types as `dialect` names them.
 
-    PostgreSQL's names, lowercased, are those of `information_schema`, such as `timestamp with time zone`.
+    PostgreSQL's names, lowercased, are those of `information_schema`,
+    such as `timestamp with time zone`.
     """
     shapes = set()
     for table in metadata.tables.values():
@@ -66,7 +69,8 @@ async def built_columns(connection: AsyncConnection, schema: str) -> set[ColumnS
 def describe_drift(declared: set[ColumnShape], built: set[ColumnShape]) -> list[str]:
     """Return one line per column that differs, sorted, or none when the two match.
 
-    A renamed column or a changed type shows twice: declared but not built, and built but not declared.
+    A renamed column or a changed type shows twice:
+    declared but not built, and built but not declared.
     """
     not_built = [
         f"Declared but not built: {shape.describe()}" for shape in sorted(declared - built)

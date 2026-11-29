@@ -45,4 +45,5 @@ def get_settings() -> Settings:
 @cache
 def get_migration_settings() -> MigrationSettings:
     """Return the migration settings, read from the environment on first call."""
-    return MigrationSettings()  # type: ignore[call-arg]  # pydantic-settings fills the fields from env vars
+    # pydantic-settings fills the fields from env vars
+    return MigrationSettings()  # type: ignore[call-arg]

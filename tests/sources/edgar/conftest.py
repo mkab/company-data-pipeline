@@ -12,7 +12,7 @@ REPLAY_USER_AGENT = "Replay replay@example.com"
 
 @pytest.fixture(scope="module")
 def vcr_config() -> dict[str, object]:
-    """Keep the User-Agent (a name and an email) out of the cassettes, and their bodies readable."""
+    """Keep the User-Agent (a name and an email) out of the cassettes, and their bodies legible."""
     return {"filter_headers": ["user-agent"], "decode_compressed_response": True}
 
 

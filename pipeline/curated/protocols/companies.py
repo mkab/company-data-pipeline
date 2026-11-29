@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class CompanyRepository(Protocol):
-    """The company reads a service depends on: Postgres in the application, a fake in unit tests."""
+    """The company reads a service depends on: Postgres in the app, a fake in unit tests."""
 
     async def list_companies(
         self, filters: CompanyFilters, page: PageRequest[CompanySortKey]

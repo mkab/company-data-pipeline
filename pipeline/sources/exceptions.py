@@ -18,7 +18,10 @@ class SourceRefusedError(Exception):
     """
 
     def __init__(self, source_name: str, response: FetchedResponse) -> None:
-        message = f"{source_name} refused {url_without_query(response.url)} with status {response.status}"
+        message = (
+            f"{source_name} refused {url_without_query(response.url)}"
+            f" with status {response.status}"
+        )
         if response.status == HTTPStatus.FORBIDDEN:
             message += (
                 ": check the User-Agent the source asks for,"

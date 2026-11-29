@@ -17,7 +17,7 @@ class PostgresConceptRepository:
         self.session = session
 
     async def list_concepts(self, page: PageRequest[ConceptSortKey]) -> list[ConceptDetails]:
-        """Return up to `page.limit + 1` concepts after `page.after`, sorted by taxonomy, then concept.
+        """Return up to `page.limit + 1` concepts after `page.after`, by taxonomy, then concept.
 
         The extra row tells `build_page` another page follows.
         """

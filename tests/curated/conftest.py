@@ -125,7 +125,9 @@ async def four_concepts(dbt_session: AsyncSession) -> None:
 
 @pytest.fixture
 async def apple_and_microsoft_facts(dbt_session: AsyncSession) -> None:
-    """Seven Apple facts, instant and duration, over two taxonomies, two Microsoft facts and SAP's IFRS revenue.
+    """Seven Apple facts, instant and duration, over two taxonomies, and three other companies'.
+
+    Microsoft has two facts, and SAP its IFRS revenue.
 
     Apple's revenue is in two units, its fiscal year and fourth quarter both end on 2025-09-27,
     and its two 10-Q facts end on 2025-06-28.
@@ -229,7 +231,10 @@ async def apple_and_microsoft_facts(dbt_session: AsyncSession) -> None:
 
 @pytest.fixture
 async def apple_revenues_ending_on_one_day(dbt_session: AsyncSession) -> None:
-    """Four Apple revenue facts: three end on 2025-09-27 (year, quarter, instant), one on 2025-06-28."""
+    """Four Apple revenue facts, three ending on 2025-09-27, one on 2025-06-28.
+
+    The three are its fiscal year, its fourth quarter and an instant.
+    """
     dbt_session.add_all(
         [
             FactFactory.build(

@@ -55,6 +55,9 @@ async def list_facts(
     page: Annotated[PageRequest[ConceptFactSortKey], Depends(page_request(ConceptFactSortKey))],
     service: Annotated[ConceptService, Depends(concept_service)],
 ) -> Page[FactDetails]:
-    """List a concept's facts across companies by CIK and unit, newest period first, instants last."""
+    """List a concept's facts across companies by CIK and unit, newest period first.
+
+    Within a period end, instants come last.
+    """
     facts = await service.list_facts(taxonomy, concept, filters, page)
     return build_page(facts, page, FactDetails.concept_sort_key)

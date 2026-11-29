@@ -73,7 +73,7 @@ class FakeConceptRepository:
 
 
 class FakeFactRepository:
-    """Holds facts in memory, and lists a company's or a concept's, whatever the filters and page."""
+    """Holds facts in memory, and lists a company's or a concept's, ignoring filters and page."""
 
     def __init__(self, facts: list[FactDetails]) -> None:
         self.facts = facts

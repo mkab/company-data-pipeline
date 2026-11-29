@@ -5,7 +5,7 @@ if TYPE_CHECKING:
 
 
 class EdgarFetchRepository(Protocol):
-    """The fetch storage a service depends on: Postgres in the application, a fake in unit tests."""
+    """The fetch storage a service depends on: Postgres in the app, a fake in unit tests."""
 
     async def add(self, fetch: EdgarFetch) -> None:
         """Insert a fetch row, raising on a constraint violation."""
