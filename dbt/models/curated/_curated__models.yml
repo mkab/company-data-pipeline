@@ -2,7 +2,8 @@
 # Every model is a table rebuilt in full each run, under an enforced contract (dbt_project.yml):
 # the build fails when a column's name or type differs from the one declared here.
 # The primary key constraints make the keys not null in the database too,
-# as the not_null constraints do `filings.filing_date` (the API's sort key) and `companies.is_tracked`.
+# as the not_null constraints do `filings.filing_date` (the API's sort key), `companies.is_tracked`
+# and the facts columns the API sorts by or always serves.
 # The API's drift check reads that nullability
 models:
   - name: companies
@@ -178,6 +179,8 @@ models:
       - name: cik
         description: The company's CIK.
         data_type: bigint
+        constraints:
+          - type: not_null
         data_tests:
           - not_null
           - relationships:
@@ -187,14 +190,20 @@ models:
       - name: taxonomy
         description: The taxonomy of the concept, such as `us-gaap`, `ifrs-full` or `dei`.
         data_type: text
+        constraints:
+          - type: not_null
         data_tests: [not_null]
       - name: concept
         description: The concept the value is tagged with, such as `Revenues`.
         data_type: text
+        constraints:
+          - type: not_null
         data_tests: [not_null]
       - name: unit
         description: The unit of the value, such as `USD`, `shares` or `USD/shares`.
         data_type: text
+        constraints:
+          - type: not_null
         data_tests: [not_null]
       - name: period_start
         description: The first day of the period, null for an instant fact (a value at a date).
@@ -202,10 +211,14 @@ models:
       - name: period_end
         description: The last day of the period, or the date of an instant fact.
         data_type: date
+        constraints:
+          - type: not_null
         data_tests: [not_null]
       - name: value
         description: The value, at full precision.
         data_type: numeric
+        constraints:
+          - type: not_null
         data_tests: [not_null]
       - name: accession_number
         description: The accession number of the filing that states the fact.
