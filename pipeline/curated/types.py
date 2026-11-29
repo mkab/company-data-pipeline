@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
 from pipeline.cik import PaddedCik
+from pipeline.curated.enums import PeriodType
 
 
 @dataclass(frozen=True, order=True)
@@ -100,3 +102,121 @@ class FilingDetails(BaseModel):
 
     def sort_key(self) -> FilingSortKey:
         return FilingSortKey(filing_date=self.filing_date, accession_number=self.accession_number)
+
+
+class ConceptSortKey(BaseModel):
+    """The concepts list is sorted by taxonomy, then concept."""
+
+    taxonomy: str
+    concept: str
+
+
+class ConceptDetails(BaseModel):
+    """A concept, with every curated column."""
+
+    taxonomy: str
+    concept: str
+    label: str | None
+    description: str | None
+
+    def sort_key(self) -> ConceptSortKey:
+        return ConceptSortKey(taxonomy=self.taxonomy, concept=self.concept)
+
+
+class FactFilters(BaseModel):
+    """The filters both facts lists take, each one left out when `None`, and never empty.
+
+    A concept's facts list takes these alone.
+    """
+
+    unit: str | None = Field(
+        default=None, min_length=1, description="Facts in this unit, such as `USD`"
+    )
+    period_end_from: date | None = Field(
+        default=None, description="Facts whose period ends on or after this day"
+    )
+    period_end_to: date | None = Field(
+        default=None, description="Facts whose period ends on or before this day"
+    )
+    period_type: PeriodType | None = Field(
+        default=None, description="Instant facts (a value at a date), or duration facts"
+    )
+    form: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Facts stated by a filing of this form, such as `10-K`",
+    )
+
+
+class CompanyFactFilters(FactFilters):
+    """The filters of a company's facts list: those of both lists, plus the taxonomy and concept."""
+
+    taxonomy: str | None = Field(
+        default=None, min_length=1, description="Facts of this taxonomy, such as `us-gaap`"
+    )
+    concept: str | None = Field(
+        default=None, min_length=1, description="Facts of this concept, such as `Revenues`"
+    )
+
+
+class CompanyFactSortKey(BaseModel):
+    """A company's facts are sorted by taxonomy, concept and unit, then newest period first.
+
+    Within a period end, `period_start` descending puts instant facts (no start) last.
+    """
+
+    taxonomy: str
+    concept: str
+    unit: str
+    period_end: date
+    period_start: date | None
+
+
+class ConceptFactSortKey(BaseModel):
+    """A concept's facts are sorted by CIK and unit, then newest period first.
+
+    Within a period end, `period_start` descending puts instant facts (no start) last.
+    """
+
+    cik: int
+    unit: str
+    period_end: date
+    period_start: date | None
+
+
+class FactDetails(BaseModel):
+    """A fact, with every curated column but its key.
+
+    `value` serialises as a JSON string, at full precision.
+    """
+
+    cik: PaddedCik
+    taxonomy: str
+    concept: str
+    unit: str
+    period_start: date | None
+    period_end: date
+    value: Decimal
+    accession_number: str | None
+    filed: date | None
+    form: str | None
+    fiscal_year: int | None
+    fiscal_period: str | None
+    frame: str | None
+
+    def company_sort_key(self) -> CompanyFactSortKey:
+        return CompanyFactSortKey(
+            taxonomy=self.taxonomy,
+            concept=self.concept,
+            unit=self.unit,
+            period_end=self.period_end,
+            period_start=self.period_start,
+        )
+
+    def concept_sort_key(self) -> ConceptFactSortKey:
+        return ConceptFactSortKey(
+            cik=self.cik,
+            unit=self.unit,
+            period_end=self.period_end,
+            period_start=self.period_start,
+        )

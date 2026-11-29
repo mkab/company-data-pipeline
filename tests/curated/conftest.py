@@ -4,7 +4,13 @@ from typing import TYPE_CHECKING
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from tests.curated.factories import CompanyFactory, CompanyTickerFactory, FilingFactory
+from tests.curated.factories import (
+    CompanyFactory,
+    CompanyTickerFactory,
+    ConceptFactory,
+    FactFactory,
+    FilingFactory,
+)
 from tests.roles import clear_database_caches, connecting_as, role_database_url
 
 if TYPE_CHECKING:
@@ -92,6 +98,171 @@ async def apple_filings(dbt_session: AsyncSession) -> None:
                 accession_number="0000950170-25-100235",
                 form="10-K",
                 filing_date=date(2025, 7, 30),
+            ),
+        ]
+    )
+    await dbt_session.commit()
+
+
+@pytest.fixture
+async def four_concepts(dbt_session: AsyncSession) -> None:
+    """Three `us-gaap` concepts and one `dei` concept, in no taxonomy or concept order."""
+    dbt_session.add_all(
+        [
+            ConceptFactory.build(
+                taxonomy="us-gaap",
+                concept="Revenues",
+                label="Revenues",
+                description="Amount of revenue recognized from goods sold, services rendered.",
+            ),
+            ConceptFactory.build(taxonomy="dei", concept="EntityCommonStockSharesOutstanding"),
+            ConceptFactory.build(taxonomy="us-gaap", concept="Assets"),
+            ConceptFactory.build(taxonomy="us-gaap", concept="EarningsPerShareBasic"),
+        ]
+    )
+    await dbt_session.commit()
+
+
+@pytest.fixture
+async def apple_and_microsoft_facts(dbt_session: AsyncSession) -> None:
+    """Seven Apple facts, instant and duration, over two taxonomies, two Microsoft facts and SAP's IFRS revenue.
+
+    Apple's revenue is in two units, its fiscal year and fourth quarter both end on 2025-09-27,
+    and its two 10-Q facts end on 2025-06-28.
+    """
+    dbt_session.add_all(
+        [
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2024, 9, 29),
+                period_end=date(2025, 9, 27),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="dei",
+                concept="EntityCommonStockSharesOutstanding",
+                unit="shares",
+                period_start=None,
+                period_end=date(2025, 10, 17),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2025, 3, 30),
+                period_end=date(2025, 6, 28),
+                form="10-Q",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Assets",
+                unit="USD",
+                period_start=None,
+                period_end=date(2025, 6, 28),
+                form="10-Q",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2025, 6, 29),
+                period_end=date(2025, 9, 27),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Assets",
+                unit="USD",
+                period_start=None,
+                period_end=date(2025, 9, 27),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="EUR",
+                period_start=date(2024, 9, 29),
+                period_end=date(2025, 9, 27),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=789019,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2024, 7, 1),
+                period_end=date(2025, 6, 30),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=789019,
+                taxonomy="us-gaap",
+                concept="Assets",
+                unit="USD",
+                period_start=None,
+                period_end=date(2025, 6, 30),
+                form="10-K",
+            ),
+            FactFactory.build(
+                cik=1000184,
+                taxonomy="ifrs-full",
+                concept="Revenues",
+                unit="EUR",
+                period_start=date(2024, 1, 1),
+                period_end=date(2024, 12, 31),
+                form="20-F",
+            ),
+        ]
+    )
+    await dbt_session.commit()
+
+
+@pytest.fixture
+async def apple_revenues_ending_on_one_day(dbt_session: AsyncSession) -> None:
+    """Four Apple revenue facts: three end on 2025-09-27 (year, quarter, instant), one on 2025-06-28."""
+    dbt_session.add_all(
+        [
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=None,
+                period_end=date(2025, 9, 27),
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2025, 3, 30),
+                period_end=date(2025, 6, 28),
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2024, 9, 29),
+                period_end=date(2025, 9, 27),
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2025, 6, 29),
+                period_end=date(2025, 9, 27),
             ),
         ]
     )

@@ -100,7 +100,10 @@ async def test_get_company_returns_its_details(client: AsyncClient) -> None:
     }
 
 
-@pytest.mark.parametrize("path", ["/v1/companies/789019", "/v1/companies/789019/filings"])
+@pytest.mark.parametrize(
+    "path",
+    ["/v1/companies/789019", "/v1/companies/789019/filings", "/v1/companies/789019/facts"],
+)
 async def test_an_unknown_cik_is_a_404_problem(client: AsyncClient, path: str) -> None:
     response = await client.get(path)
 
@@ -109,7 +112,9 @@ async def test_an_unknown_cik_is_a_404_problem(client: AsyncClient, path: str) -
     assert response.json() == UNKNOWN_CIK_PROBLEM
 
 
-@pytest.mark.parametrize("path", ["/v1/companies/AAPL", "/v1/companies/AAPL/filings"])
+@pytest.mark.parametrize(
+    "path", ["/v1/companies/AAPL", "/v1/companies/AAPL/filings", "/v1/companies/AAPL/facts"]
+)
 async def test_a_cik_that_is_not_digits_is_a_422(client: AsyncClient, path: str) -> None:
     response = await client.get(path)
 
@@ -193,12 +198,134 @@ async def test_list_filings_rejects_a_bad_filter_with_a_422(client: AsyncClient)
         ("/v1/companies", {"ticker": ""}, ["query", "ticker"]),
         ("/v1/companies", {"name": ""}, ["query", "name"]),
         ("/v1/companies/320193/filings", {"form": ""}, ["query", "form"]),
+        ("/v1/companies/320193/facts", {"taxonomy": ""}, ["query", "taxonomy"]),
+        ("/v1/companies/320193/facts", {"concept": ""}, ["query", "concept"]),
+        ("/v1/companies/320193/facts", {"unit": ""}, ["query", "unit"]),
+        ("/v1/companies/320193/facts", {"form": ""}, ["query", "form"]),
     ],
 )
 async def test_an_empty_text_filter_is_a_422(
     client: AsyncClient, path: str, params: dict[str, str], location: list[str]
 ) -> None:
     response = await client.get(path, params=params)
+
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["location"] == location
+
+
+@pytest.mark.usefixtures("apple_fy2023_facts")
+async def test_list_facts_returns_a_page_of_the_company_s_facts(client: AsyncClient) -> None:
+    response = await client.get(
+        "/v1/companies/320193/facts", params={"concept": "EarningsPerShareDiluted"}
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "data": [
+            {
+                "cik": "0000320193",
+                "taxonomy": "us-gaap",
+                "concept": "EarningsPerShareDiluted",
+                "unit": "USD/shares",
+                "period_start": "2022-09-25",
+                "period_end": "2023-09-30",
+                "value": "6.13",
+                "accession_number": "0000320193-23-000106",
+                "filed": "2023-11-03",
+                "form": "10-K",
+                "fiscal_year": 2023,
+                "fiscal_period": "FY",
+                "frame": "CY2023",
+            }
+        ],
+        "next_cursor": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("concept", "value"),
+    [
+        ("EarningsPerShareDiluted", "6.13"),
+        ("Revenues", "394328000000"),
+        ("Assets", "352583000000"),
+    ],
+)
+@pytest.mark.usefixtures("apple_fy2023_facts")
+async def test_list_facts_serves_the_value_as_a_string_at_full_precision(
+    client: AsyncClient, concept: str, value: str
+) -> None:
+    response = await client.get("/v1/companies/320193/facts", params={"concept": concept})
+
+    assert response.json()["data"][0]["value"] == value
+
+
+@pytest.mark.usefixtures("apple_fy2023_facts")
+async def test_list_facts_pages_through_instant_and_duration_facts_each_once(
+    client: AsyncClient,
+) -> None:
+    first_page = (await client.get("/v1/companies/320193/facts", params={"limit": "1"})).json()
+    second_page = (
+        await client.get(
+            "/v1/companies/320193/facts",
+            params={"limit": "1", "cursor": first_page["next_cursor"]},
+        )
+    ).json()
+    third_page = (
+        await client.get(
+            "/v1/companies/320193/facts",
+            params={"limit": "1", "cursor": second_page["next_cursor"]},
+        )
+    ).json()
+
+    assert first_page["data"][0]["concept"] == "Assets"
+    assert second_page["data"][0]["concept"] == "EarningsPerShareDiluted"
+    assert third_page["data"][0]["concept"] == "Revenues"
+    assert third_page["next_cursor"] is None
+
+
+@pytest.mark.usefixtures("apple_fy2023_facts")
+async def test_list_facts_of_a_company_with_no_facts_is_an_empty_page(
+    client: AsyncClient,
+) -> None:
+    response = await client.get("/v1/companies/789019/facts")
+
+    assert response.status_code == 200
+    assert response.json() == {"data": [], "next_cursor": None}
+
+
+@pytest.mark.parametrize(
+    ("params", "concepts"),
+    [
+        ({"taxonomy": "dei"}, []),
+        ({"concept": "Assets"}, ["Assets"]),
+        ({"unit": "USD/shares"}, ["EarningsPerShareDiluted"]),
+        ({"period_end_from": "2023-09-30"}, ["Assets", "EarningsPerShareDiluted"]),
+        ({"period_end_to": "2022-09-24"}, ["Revenues"]),
+        ({"period_type": "instant"}, ["Assets"]),
+        ({"form": "10-Q"}, []),
+    ],
+)
+@pytest.mark.usefixtures("apple_fy2023_facts")
+async def test_list_facts_passes_each_filter_on(
+    client: AsyncClient, params: dict[str, str], concepts: list[str]
+) -> None:
+    response = await client.get("/v1/companies/320193/facts", params=params)
+
+    assert response.status_code == 200
+    assert [fact["concept"] for fact in response.json()["data"]] == concepts
+
+
+@pytest.mark.parametrize(
+    ("params", "location"),
+    [
+        ({"period_type": "quarter"}, ["query", "period_type"]),
+        ({"period_end_from": "30/09/2023"}, ["query", "period_end_from"]),
+    ],
+)
+async def test_list_facts_rejects_a_bad_filter_with_a_422(
+    client: AsyncClient, params: dict[str, str], location: list[str]
+) -> None:
+    response = await client.get("/v1/companies/320193/facts", params=params)
 
     assert response.status_code == 422
     assert response.json()["errors"][0]["location"] == location

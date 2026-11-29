@@ -32,7 +32,7 @@ COMPANY_NAME = ColumnShape(table="companies", column="name", data_type="text", i
             data_type="timestamp with time zone",
             is_nullable=True,
         ),
-        ColumnShape(table="facts", column="value", data_type="numeric", is_nullable=True),
+        ColumnShape(table="facts", column="value", data_type="numeric", is_nullable=False),
         ColumnShape(table="facts", column="fiscal_year", data_type="integer", is_nullable=True),
         ColumnShape(table="facts", column="period_start", data_type="date", is_nullable=True),
         ColumnShape(table="filings", column="is_xbrl", data_type="boolean", is_nullable=True),

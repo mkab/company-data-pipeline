@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from factory.base import Factory
+from factory.declarations import Sequence
 
 from pipeline.curated.models import Company, CompanyTicker, Concept, Fact, Filing
 
@@ -66,7 +67,8 @@ class FactFactory(Factory[Fact]):
     class Meta:
         model = Fact
 
-    fact_key = "5f0c1a8b2d3e4f60718293a4b5c6d7e8"
+    # A hash in dbt, unique per fact
+    fact_key = Sequence(lambda n: f"{n:032x}")
     cik = 320193
     taxonomy = "us-gaap"
     concept = "Revenues"
