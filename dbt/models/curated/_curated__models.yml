@@ -46,6 +46,11 @@ models:
 
   - name: company_tickers
     description: One row per ticker of a company, from the tickers file only. A company can have several tickers, or none.
+    config:
+      # The companies list's `ticker` filter looks a ticker up across companies,
+      # which the primary key, led by `cik`, cannot serve
+      indexes:
+        - columns: [ticker]
     constraints:
       - type: primary_key
         columns: [cik, ticker]
@@ -76,6 +81,11 @@ models:
       One row per filing of a tracked company, every form, from `filings.recent` of its latest submissions:
       the latest thousand filings or the last year of them.
       Co-registrants share an accession number, so a filing is a company and an accession number.
+    config:
+      # A company's filings list: its filter, then its sort key
+      # (`pipeline.curated.repositories.filings`)
+      indexes:
+        - columns: [cik, filing_date desc, accession_number desc]
     constraints:
       - type: primary_key
         columns: [cik, accession_number]
@@ -161,6 +171,12 @@ models:
       A company with no company facts has no rows.
       There is no relationship to `filings`: facts go back to 2009,
       while `filings` holds only `filings.recent`, so most reporting filings are absent from it.
+    config:
+      # The two facts lists, each its filter then its sort key, directions included
+      # (`pipeline.curated.repositories.facts`): a company's, then a concept's across companies
+      indexes:
+        - columns: [cik, taxonomy, concept, unit, period_end desc, period_start desc nulls last]
+        - columns: [taxonomy, concept, cik, unit, period_end desc, period_start desc nulls last]
     constraints:
       - type: primary_key
         columns: [fact_key]
