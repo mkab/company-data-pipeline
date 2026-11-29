@@ -41,7 +41,7 @@ dev = [
 [tool.pytest.ini_options]
 python_files = "test_*.py"
 addopts = "--strict-markers"
-# `pipeline` is imported from the repo root, since uv does not install the project as a package
+# `pipeline` and `tests` are imported from the repo root, since uv does not install the project as a package
 pythonpath = ["."]
 
 

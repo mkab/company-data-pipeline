@@ -82,11 +82,11 @@ The judgement rules (backward compatibility, drops over several releases, a roll
 
 ## Testing
 
-pytest. Tests live in the top-level `tests/` package, whose tree mirrors `pipeline/` (`docs/adr/0002-tests-in-a-top-level-tree.md`): the tests of `pipeline/<package>/` are in `tests/<package>/`, never inside `pipeline/`. Every folder in it has an `__init__.py`, and helpers are imported absolutely (`from tests.curated.factories import CompanyFactory`).
+pytest. Tests live in the top-level `tests/` package, whose tree mirrors `pipeline/` (`docs/adr/0002-tests-in-a-top-level-tree.md`): the tests of `pipeline/<package>/` are in `tests/<package>/`, never inside `pipeline/`. Every package folder in it has an `__init__.py` (data folders such as `cassettes/` and `fixtures/` do not), and helpers are imported absolutely (`from tests.curated.factories import CompanyFactory`).
 
 Test data comes from factories (factory_boy), in a `factories.py` in the mirror folder of the package whose rows they build. A test calls a factory with the fields it relies on, as literals. A fixture is a named scenario several tests reuse; `tests/conftest.py` holds no test data, only global patches and shared utilities.
 
-A test module holds its tests, its constants at the top, and helpers only its tests use. Test-only classes and models never sit in it: they go in its folder's `types.py`, a test app (a throwaway FastAPI app around one dependency or handler) in its `apps.py`, other shared helpers in a module named for what they do (such as `clients.py`), and fixtures in a `conftest.py`. A conftest only defines fixtures: a test never imports from it.
+A test module holds its tests, its constants at the top, and helpers only its tests use. Test-only classes and models never sit in it: they go in its folder's `types.py`, a test app (a throwaway FastAPI app around one dependency or handler) in its `apps.py`, in-memory fakes of repository Protocols in its `fakes.py`, other shared helpers in a module named for what they do (such as `clients.py`), and fixtures in a `conftest.py`. A conftest only defines fixtures: a test never imports from it.
 
 Tests never call a real external source: they run against recorded or mocked responses.
 
