@@ -49,6 +49,17 @@ async def connecting_as(role: str) -> AsyncIterator[AsyncEngine]:
     await engine.dispose()
 
 
+async def execute_as_owner(statement: sa.Executable) -> None:
+    """Run one statement as the owner, which may change what no service role can.
+
+    Such as a role's settings.
+    """
+    engine = create_async_engine(get_migration_settings().migrations_database_url)
+    async with engine.begin() as connection:
+        await connection.execute(statement)
+    await engine.dispose()
+
+
 async def empty_raw_tables() -> None:
     """Empty every raw table as the owner, since no service role may delete.
 

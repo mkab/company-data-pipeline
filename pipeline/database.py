@@ -36,6 +36,11 @@ NAMING_CONVENTION = {
     "pk": "%(table_name)s_pkey",
 }
 
+# Every application connection (`get_engine`) reads timestamps in UTC,
+# whatever the server's default (its configuration, or a database or role setting),
+# so a `timestamptz` reaches Python, and the API's JSON, as UTC
+CONNECTION_OPTIONS = "-c timezone=UTC"
+
 # The tables Alembic manages are declared on this metadata
 alembic_metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
@@ -82,8 +87,10 @@ class CuratedModelBase(DeclarativeBase):
 
 @cache
 def get_engine() -> AsyncEngine:
-    """Return the engine for `DATABASE_URL`, created on first call."""
-    return create_async_engine(get_settings().database_url)
+    """Return the engine for `DATABASE_URL`, created on first call, its connections in UTC."""
+    return create_async_engine(
+        get_settings().database_url, connect_args={"options": CONNECTION_OPTIONS}
+    )
 
 
 @cache
