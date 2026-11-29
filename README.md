@@ -31,7 +31,7 @@ make env              # copies .env.example to .env
 # set EDGAR_USER_AGENT in .env: SEC asks for a name and a contact email
 make up-build         # builds the images, starts db and api (localhost:8001)
 make migrate          # creates the raw tables
-make pipeline         # ingest from the live SEC (about 15 s), then dbt build
+make pipeline         # ingest from the live SEC, then dbt build (about 30 s)
 ```
 
 Then open `http://localhost:8001/docs`, or:

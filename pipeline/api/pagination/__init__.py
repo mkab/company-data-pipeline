@@ -1,4 +1,4 @@
-"""Keyset pagination: a page holds up to `limit` rows, and `next_cursor` resumes after them.
+"""Keyset pagination: a page holds up to `limit` rows, and `next_cursor` resumes after the last.
 
 A cursor is the last row's sort key, as base64 of its JSON, opaque to the client.
 Each list declares its sort key as a pydantic model,
