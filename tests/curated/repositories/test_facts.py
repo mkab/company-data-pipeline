@@ -20,6 +20,8 @@ from tests.curated.rows import add_rows
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from tests.curated.repositories.types import CompanyFactRow, ConceptFactRow
+
 pytestmark = pytest.mark.anyio
 
 FIRST_COMPANY_FACT_PAGE = PageRequest[CompanyFactSortKey](limit=100, after=None)
@@ -44,9 +46,6 @@ MICROSOFT_REVENUES_FY = (789019, "USD", date(2024, 7, 1), date(2025, 6, 30))
 APPLE_ASSETS_FY = (320193, "USD", None, date(2025, 9, 27))
 APPLE_ASSETS_Q3 = (320193, "USD", None, date(2025, 6, 28))
 MICROSOFT_ASSETS_FY = (789019, "USD", None, date(2025, 6, 30))
-
-type CompanyFactRow = tuple[str, str, date | None, date]
-type ConceptFactRow = tuple[int, str, date | None, date]
 
 
 async def listed_company_facts(

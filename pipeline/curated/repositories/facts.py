@@ -24,20 +24,28 @@ if TYPE_CHECKING:
 PERIOD_ORDER = (Fact.period_end.desc(), Fact.period_start.desc().nulls_last())
 
 
-def after_period(period_end: date, period_start: date | None) -> sa.ColumnElement[bool]:
-    """Match the facts after this period in `PERIOD_ORDER`, among those of the same leading key.
+def after_cursor(
+    leading_key: sa.Tuple,
+    after_leading_key: sa.Tuple,
+    period_end: date,
+    period_start: date | None,
+) -> sa.ColumnElement[bool]:
+    """Match the facts after the cursor: a later leading key, or the same one and a later period in `PERIOD_ORDER`.
 
-    A row compare cannot express it, since it never orders a null:
-    after an instant fact only earlier period ends follow,
-    and after a duration fact a shorter one or the instant ending the same day does too.
+    A row compare cannot cover the period, since it never orders a null.
+    After an instant fact only earlier period ends follow.
+    After a duration fact a shorter one, or the instant ending the same day, follows too.
     """
     same_end_after: sa.ColumnElement[bool]
     if period_start is None:
         same_end_after = sa.false()
     else:
         same_end_after = sa.or_(Fact.period_start < period_start, Fact.period_start.is_(None))
-    return sa.or_(
+    later_period = sa.or_(
         Fact.period_end < period_end, sa.and_(Fact.period_end == period_end, same_end_after)
+    )
+    return sa.or_(
+        leading_key > after_leading_key, sa.and_(leading_key == after_leading_key, later_period)
     )
 
 
@@ -50,10 +58,13 @@ def filter_clauses(filters: FactFilters) -> list[sa.ColumnElement[bool]]:
         clauses.append(Fact.period_end >= filters.period_end_from)
     if filters.period_end_to is not None:
         clauses.append(Fact.period_end <= filters.period_end_to)
-    if filters.period_type is PeriodType.INSTANT:
-        clauses.append(Fact.period_start.is_(None))
-    if filters.period_type is PeriodType.DURATION:
-        clauses.append(Fact.period_start.is_not(None))
+    match filters.period_type:
+        case PeriodType.INSTANT:
+            clauses.append(Fact.period_start.is_(None))
+        case PeriodType.DURATION:
+            clauses.append(Fact.period_start.is_not(None))
+        case None:
+            pass
     if filters.form is not None:
         clauses.append(Fact.form == filters.form)
     return clauses
@@ -89,17 +100,15 @@ class PostgresFactRepository:
             .limit(page.limit + 1)
         )
         if page.after is not None:
-            after = sa.tuple_(page.after.taxonomy, page.after.concept, page.after.unit)
             query = query.where(
-                sa.or_(
-                    leading_key > after,
-                    sa.and_(
-                        leading_key == after,
-                        after_period(page.after.period_end, page.after.period_start),
-                    ),
+                after_cursor(
+                    leading_key,
+                    sa.tuple_(page.after.taxonomy, page.after.concept, page.after.unit),
+                    page.after.period_end,
+                    page.after.period_start,
                 )
             )
-        return await self.fetch(query)
+        return await self.fact_details(query)
 
     async def list_concept_facts(
         self,
@@ -121,18 +130,17 @@ class PostgresFactRepository:
             .limit(page.limit + 1)
         )
         if page.after is not None:
-            after = sa.tuple_(page.after.cik, page.after.unit)
             query = query.where(
-                sa.or_(
-                    leading_key > after,
-                    sa.and_(
-                        leading_key == after,
-                        after_period(page.after.period_end, page.after.period_start),
-                    ),
+                after_cursor(
+                    leading_key,
+                    sa.tuple_(page.after.cik, page.after.unit),
+                    page.after.period_end,
+                    page.after.period_start,
                 )
             )
-        return await self.fetch(query)
+        return await self.fact_details(query)
 
-    async def fetch(self, query: sa.Select[Fact]) -> list[FactDetails]:
+    async def fact_details(self, query: sa.Select[Fact]) -> list[FactDetails]:
+        """Run a query of facts, and return each as the `FactDetails` both lists serve."""
         facts = await self.session.scalars(query)
         return [FactDetails.model_validate(fact, from_attributes=True) for fact in facts]

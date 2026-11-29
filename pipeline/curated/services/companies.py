@@ -76,7 +76,7 @@ class CompanyService:
     async def list_facts(
         self, cik: int, filters: CompanyFactFilters, page: PageRequest[CompanyFactSortKey]
     ) -> list[FactDetails]:
-        """Return the company's facts, none for a company with no company facts.
+        """Return the company's facts, empty for a company with no facts.
 
         Raises `CompanyNotFoundError` when no company has this CIK.
         """

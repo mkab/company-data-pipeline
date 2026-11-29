@@ -124,7 +124,10 @@ class ConceptDetails(BaseModel):
 
 
 class FactFilters(BaseModel):
-    """The filters of a concept's facts list, each one left out when `None`, and never empty."""
+    """The filters both facts lists take, each one left out when `None`, and never empty.
+
+    A concept's facts list takes these alone.
+    """
 
     unit: str | None = Field(
         default=None, min_length=1, description="Facts in this unit, such as `USD`"
@@ -146,7 +149,7 @@ class FactFilters(BaseModel):
 
 
 class CompanyFactFilters(FactFilters):
-    """The filters of a company's facts list: a concept's, plus the concept itself."""
+    """The filters of a company's facts list: those of both lists, plus the taxonomy and concept."""
 
     taxonomy: str | None = Field(
         default=None, min_length=1, description="Facts of this taxonomy, such as `us-gaap`"
@@ -182,7 +185,10 @@ class ConceptFactSortKey(BaseModel):
 
 
 class FactDetails(BaseModel):
-    """A fact, with every curated column but its key; `value` serialises as a JSON string, at full precision."""
+    """A fact, with every curated column but its key.
+
+    `value` serialises as a JSON string, at full precision.
+    """
 
     cik: PaddedCik
     taxonomy: str
