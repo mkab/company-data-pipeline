@@ -1,7 +1,4 @@
-from typing import TYPE_CHECKING, Protocol
-
-if TYPE_CHECKING:
-    from pipeline.raw.models import EdgarFetch
+from typing import Protocol
 
 
 class EdgarPayloadRepository(Protocol):
@@ -13,12 +10,4 @@ class EdgarPayloadRepository(Protocol):
 
     async def get_id_by_sha256(self, sha256: bytes) -> int:
         """Return the id of the payload with this sha256, which must exist."""
-        ...
-
-
-class EdgarFetchRepository(Protocol):
-    """The fetch storage a service depends on: Postgres in the application, a fake in unit tests."""
-
-    async def add(self, fetch: EdgarFetch) -> None:
-        """Insert a fetch row, raising on a constraint violation."""
         ...

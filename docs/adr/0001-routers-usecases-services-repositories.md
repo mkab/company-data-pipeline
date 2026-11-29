@@ -18,12 +18,13 @@ service     the business rules of one area                    (calls repository 
 repository  reads and writes the database, nothing else       (no business rules or logic)
 ```
 
-- A router calls a usecase, or a service directly when the action needs only one.
+- A router calls a usecase, or a service directly when the action needs only one. It has no `try`: a usecase or service raises a domain exception (`pipeline.exceptions`), and an app exception handler (`pipeline/api/problems/exception_handlers.py`) serves it as a problem, such as a `NotFoundError` as a 404.
 - Health checks are infrastructure, not business: a health route may call `pipeline.database` (such as `ping_database`) with no service between.
 - Business rules live in usecases and services, never in routers or repositories.
-- A service depends on repository `Protocol`s (in the package's `protocols.py`), never on a concrete repository (in its `repositories.py`). The Postgres implementations (`Postgres...Repository`) satisfy them in the application, and in-memory fakes (`Fake...Repository`, in the package's `tests/fakes.py`) in unit tests.
+- A service depends on repository `Protocol`s (in the package's `protocols`), never on a concrete repository (in its `repositories`). The Postgres implementations (`Postgres...Repository`) satisfy them in the application, and in-memory fakes (`Fake...Repository`, in the package's `tests/fakes.py`) in unit tests.
 - Models are declarative: every table is a class inheriting from `pipeline.database.ModelBase` (a `DeclarativeBase`), which carries the standard columns.
   The curated tables dbt builds, which the API only reads, inherit from `pipeline.database.CuratedModelBase` instead, with no standard columns (#24).
+- Each layer is a package (`models`, `repositories`, `protocols`, `services`, `usecases`) with one class or usecase per module, re-exported from its `__init__.py`, so a caller imports from the package and a new repository never grows another's file.
 - Repositories and services are small classes that take their dependencies in `__init__`, so a FastAPI dependency and the CLI build them the same way.
   A service may add a `from_session(session)` classmethod that builds its repositories over one session, the shortcut both callers use.
 - **Transactions**: `pipeline.database.session_scope()` is the one place a session is opened, committed on success and rolled back on error (the error is re-raised, never swallowed).
@@ -38,5 +39,5 @@ repository  reads and writes the database, nothing else       (no business rules
 
 ## Consequences
 
-- More files for a small feature (`models.py`, `repositories.py`, `services.py`), in exchange for one obvious place for each kind of code.
+- More files for a small feature (a module in `models`, `repositories`, `protocols` and `services`), in exchange for one obvious place for each kind of code.
 - Tests can pass in a session for any role, since nothing below the outermost caller opens one: the raw tests open their own session as `ingest`, the one place outside `session_scope()` a session is opened.

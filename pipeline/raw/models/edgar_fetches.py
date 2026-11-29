@@ -2,24 +2,11 @@ from datetime import datetime
 from http import HTTPStatus
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import BYTEA, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from pipeline.database import RAW_SCHEMA, ModelBase
 from pipeline.raw.enums import EdgarDataset
-
-# Tables are declarative models inheriting from `ModelBase` (a `sqlalchemy.orm.DeclarativeBase`),
-# not Core `sa.Table`s: the columns are typed, and the standard columns come from `ModelBase`
-
-
-class EdgarPayload(ModelBase):
-    """One distinct body: fetches that return the same bytes share it."""
-
-    __tablename__ = "edgar_payloads"
-    __table_args__ = {"schema": RAW_SCHEMA}
-
-    sha256: Mapped[bytes] = mapped_column(BYTEA, unique=True)
-    payload: Mapped[object] = mapped_column(JSONB)
+from pipeline.raw.models.edgar_payloads import EdgarPayload
 
 
 class EdgarFetch(ModelBase):
