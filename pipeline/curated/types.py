@@ -100,3 +100,22 @@ class FilingDetails(BaseModel):
 
     def sort_key(self) -> FilingSortKey:
         return FilingSortKey(filing_date=self.filing_date, accession_number=self.accession_number)
+
+
+class ConceptSortKey(BaseModel):
+    """The concepts list is sorted by taxonomy, then concept."""
+
+    taxonomy: str
+    concept: str
+
+
+class ConceptDetails(BaseModel):
+    """A concept, with every curated column."""
+
+    taxonomy: str
+    concept: str
+    label: str | None
+    description: str | None
+
+    def sort_key(self) -> ConceptSortKey:
+        return ConceptSortKey(taxonomy=self.taxonomy, concept=self.concept)

@@ -4,7 +4,12 @@ from typing import TYPE_CHECKING
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from tests.curated.factories import CompanyFactory, CompanyTickerFactory, FilingFactory
+from tests.curated.factories import (
+    CompanyFactory,
+    CompanyTickerFactory,
+    ConceptFactory,
+    FilingFactory,
+)
 from tests.roles import clear_database_caches, connecting_as, role_database_url
 
 if TYPE_CHECKING:
@@ -93,6 +98,25 @@ async def apple_filings(dbt_session: AsyncSession) -> None:
                 form="10-K",
                 filing_date=date(2025, 7, 30),
             ),
+        ]
+    )
+    await dbt_session.commit()
+
+
+@pytest.fixture
+async def four_concepts(dbt_session: AsyncSession) -> None:
+    """Three `us-gaap` concepts and one `dei` concept, in no taxonomy or concept order."""
+    dbt_session.add_all(
+        [
+            ConceptFactory.build(
+                taxonomy="us-gaap",
+                concept="Revenues",
+                label="Revenues",
+                description="Amount of revenue recognized from goods sold, services rendered.",
+            ),
+            ConceptFactory.build(taxonomy="dei", concept="EntityCommonStockSharesOutstanding"),
+            ConceptFactory.build(taxonomy="us-gaap", concept="Assets"),
+            ConceptFactory.build(taxonomy="us-gaap", concept="EarningsPerShareBasic"),
         ]
     )
     await dbt_session.commit()
