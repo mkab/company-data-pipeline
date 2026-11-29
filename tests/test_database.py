@@ -14,6 +14,8 @@ if TYPE_CHECKING:
 
     from alembic.runtime.environment import NameFilterType
 
+A_UTC_TIMESTAMP = "2025-10-31 10:01:26+00"
+
 
 @pytest.mark.parametrize(
     ("schema", "expected"),
@@ -71,7 +73,7 @@ async def read_timestamp_and_timezone() -> tuple[datetime, str]:
     async with session_scope() as session:
         result = await session.execute(
             sa.select(
-                sa.cast(sa.literal("2025-10-31 10:01:26+00"), sa.DateTime(timezone=True)),
+                sa.cast(sa.literal(A_UTC_TIMESTAMP), sa.DateTime(timezone=True)),
                 sa.func.current_setting("TimeZone"),
             )
         )
@@ -80,8 +82,8 @@ async def read_timestamp_and_timezone() -> tuple[datetime, str]:
 
 
 @pytest.mark.anyio
-@pytest.mark.usefixtures("connection_defaulting_to_new_york_time")
-async def test_a_session_reads_timestamps_in_utc_whatever_the_connection_default() -> None:
+@pytest.mark.usefixtures("api_role_defaulting_to_new_york_time")
+async def test_a_session_reads_timestamps_in_utc_whatever_the_server_default() -> None:
     timestamp, timezone = await read_timestamp_and_timezone()
 
     assert timezone == "UTC"

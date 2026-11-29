@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import make_url
@@ -15,6 +16,7 @@ from tests.roles import (
     clear_database_caches,
     connecting_as,
     empty_raw_tables,
+    execute_as_owner,
     role_database_url,
 )
 
@@ -25,6 +27,12 @@ if TYPE_CHECKING:
 
 # Created by docker/initdb next to the development database
 TEST_DATABASE_NAME = "pipeline_test"
+
+# Role settings name the database and role, which cannot be bound parameters
+API_ROLE_IN_NEW_YORK_TIME = sa.text(
+    "ALTER ROLE api IN DATABASE pipeline_test SET timezone = 'America/New_York'"
+)
+API_ROLE_IN_DEFAULT_TIME = sa.text("ALTER ROLE api IN DATABASE pipeline_test RESET timezone")
 
 ALEMBIC_CONFIG_PATH = Path(__file__).parents[1] / "alembic.ini"
 
@@ -97,11 +105,14 @@ async def database_url_as_api(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[
 
 
 @pytest.fixture
-def connection_defaulting_to_new_york_time(
-    monkeypatch: pytest.MonkeyPatch, database_url_as_api: None
-) -> None:
-    """Have libpq ask for New York time on connecting (`PGTZ`), as a server or client default might."""
-    monkeypatch.setenv("PGTZ", "America/New_York")
+async def api_role_defaulting_to_new_york_time(database_url_as_api: None) -> AsyncIterator[None]:
+    """Connect as the api role, given New York time as its default in the test database.
+
+    As a server setting might: a database or role default, or the server's configuration.
+    """
+    await execute_as_owner(API_ROLE_IN_NEW_YORK_TIME)
+    yield
+    await execute_as_owner(API_ROLE_IN_DEFAULT_TIME)
 
 
 @pytest.fixture
