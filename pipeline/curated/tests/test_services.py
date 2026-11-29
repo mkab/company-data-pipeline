@@ -63,7 +63,7 @@ async def test_get_company_returns_the_company() -> None:
 
 
 async def test_get_company_raises_for_an_unknown_cik() -> None:
-    with pytest.raises(CompanyNotFoundError):
+    with pytest.raises(CompanyNotFoundError, match=r"^No company has CIK 0000789019$"):
         await service_over([APPLE], []).get_company(789019)
 
 
@@ -82,5 +82,5 @@ async def test_list_filings_is_empty_for_a_company_with_no_filings() -> None:
 async def test_list_filings_raises_for_an_unknown_cik() -> None:
     service = service_over([APPLE], [APPLE_10K])
 
-    with pytest.raises(CompanyNotFoundError):
+    with pytest.raises(CompanyNotFoundError, match=r"^No company has CIK 0000789019$"):
         await service.list_filings(789019, FilingFilters(), FIRST_FILING_PAGE)
