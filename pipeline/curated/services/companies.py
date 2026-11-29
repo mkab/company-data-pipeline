@@ -27,9 +27,12 @@ if TYPE_CHECKING:
 
 
 class CompanyService:
-    """Reads companies, their filings and their facts through the repository Protocols, so unit tests can pass fakes.
+    """Reads companies, their filings and their facts through the repository Protocols.
 
-    Each list returns up to `page.limit + 1` rows, the extra one telling `build_page` another page follows.
+    Unit tests pass fakes of them.
+
+    Each list returns up to `page.limit + 1` rows,
+    the extra one telling `build_page` another page follows.
     """
 
     def __init__(

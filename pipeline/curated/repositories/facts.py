@@ -30,7 +30,10 @@ def after_cursor(
     period_end: date,
     period_start: date | None,
 ) -> sa.ColumnElement[bool]:
-    """Match the facts after the cursor: a later leading key, or the same one and a later period in `PERIOD_ORDER`.
+    """Match the facts after the cursor.
+
+    A fact is after it with a later leading key,
+    or the same one and a later period in `PERIOD_ORDER`.
 
     A row compare cannot cover the period, since it never orders a null.
     After an instant fact only earlier period ends follow.
@@ -117,9 +120,9 @@ class PostgresFactRepository:
         filters: FactFilters,
         page: PageRequest[ConceptFactSortKey],
     ) -> list[FactDetails]:
-        """Return up to `page.limit + 1` facts of the concept, across companies, after `page.after`.
+        """Return up to `page.limit + 1` of the concept's facts after `page.after`.
 
-        Sorted by CIK and unit, then `PERIOD_ORDER`.
+        They span every company, sorted by CIK and unit, then `PERIOD_ORDER`.
         The extra row tells `build_page` another page follows.
         """
         leading_key = sa.tuple_(Fact.cik, Fact.unit)

@@ -1,2 +1,108 @@
 # company-data-pipeline
-Python pipeline that collects company data from public APIs and web pages, loads it into PostgreSQL, and models it with dbt into raw, staging and curated layers. Includes retries, rate limiting, data quality tests and CI with GitHub Actions.
+
+[![CI](https://github.com/mkab/company-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/mkab/company-data-pipeline/actions/workflows/ci.yml)
+
+An ELT pipeline over SEC EDGAR: a CLI job fetches company data and keeps every payload as received, dbt models it into tested tables, and a read-only FastAPI service serves them.
+
+Python 3.14, FastAPI, SQLAlchemy (async, psycopg 3), PostgreSQL 19, Alembic, dbt, Docker Compose, GitHub Actions.
+
+## How it works
+
+```mermaid
+flowchart LR
+    sec[SEC EDGAR] -->|ingest CLI<br/>rate limited, retried| raw[(raw<br/>payloads as received)]
+    raw -->|dbt| staging[(staging<br/>parsed views)]
+    staging -->|dbt| curated[(curated<br/>tables with contracts)]
+    curated -->|read only| api[FastAPI /v1]
+```
+
+- **Ingest** (`make ingest`) fetches the tickers file, then each tracked company's submissions and company facts (`config/tracked_companies.toml`, about 25 companies). It holds to 5 requests a second and retries on transport errors and on 429, 500, 502, 503 and 504. It records every fetch that gets an answer, including a company with no company facts (a 404).
+- **raw** is append-only: one row per fetch, and each payload stored once, keyed by the SHA-256 of its body. Nothing is parsed in Python.
+- **staging** (dbt views) parses the latest payload of each dataset.
+- **curated** (dbt tables) is what the API reads: companies, tickers, filings, concepts and facts. A fact is reported by several filings; the latest filed fact report wins. Each table has an enforced contract, and a CI check fails when the Python models drift from it.
+- **The API** connects as a role that can only read `curated`. Each service (ingest, dbt, api) has its own database role.
+
+## Quickstart
+
+Needs Docker and `make`.
+
+```sh
+make env              # copies .env.example to .env
+# set EDGAR_USER_AGENT in .env: SEC asks for a name and a contact email
+make up-build         # builds the images, starts db and api (localhost:8001)
+make migrate          # creates the raw tables
+make pipeline         # ingest from the live SEC, then dbt build (about 30 s)
+```
+
+Then open `http://localhost:8001/docs`, or:
+
+```sh
+curl 'localhost:8001/v1/companies?ticker=aapl'
+```
+
+```json
+{"data": [{"cik": "0000320193", "name": "Apple Inc.", "is_tracked": true,
+           "tickers": [{"ticker": "AAPL", "exchange": "Nasdaq"}]}],
+ "next_cursor": null}
+```
+
+`make help` lists every target; `make destroy` removes the containers, images and volumes.
+
+## API
+
+All under `/v1`, read-only.
+
+| Endpoint | Filters | Sorted by |
+|---|---|---|
+| `GET /companies` | `ticker`, `is_tracked`, `name` (prefix, any case) | CIK |
+| `GET /companies/{cik}` | | |
+| `GET /companies/{cik}/filings` | `form`, `filed_from`, `filed_to` | filing date, newest first |
+| `GET /companies/{cik}/facts` | `taxonomy`, `concept`, `unit`, `period_end_from`, `period_end_to`, `period_type`, `form` | taxonomy, concept, unit, newest period first |
+| `GET /concepts` | | taxonomy, concept |
+| `GET /concepts/{taxonomy}/{concept}` | | |
+| `GET /concepts/{taxonomy}/{concept}/facts` | the same, minus `taxonomy` and `concept` | CIK, unit, newest period first |
+
+Apple's revenue for fiscal 2024:
+
+```sh
+curl 'localhost:8001/v1/companies/320193/facts?concept=RevenueFromContractWithCustomerExcludingAssessedTax&period_type=duration&period_end_from=2024-09-28&period_end_to=2024-09-28'
+```
+
+```json
+{"data": [{"cik": "0000320193", "taxonomy": "us-gaap",
+           "concept": "RevenueFromContractWithCustomerExcludingAssessedTax", "unit": "USD",
+           "period_start": "2023-10-01", "period_end": "2024-09-28", "value": "391035000000",
+           "accession_number": "0000320193-26-000026", "filed": "2026-11-03", "form": "10-K",
+           "fiscal_year": 2026, "fiscal_period": "FY", "frame": "CY2024"}],
+ "next_cursor": null}
+```
+
+- **CIK**: a path takes 1 to 10 digits, padded or not; a response always carries the 10-digit string.
+- **Pagination**: keyset. `limit` is 1 to 1000 (default 100), and `next_cursor` is passed back as `cursor`, `null` on the last page. No totals, no offsets.
+- **Values** are JSON strings, at full precision (`"6.08"`, `"391035000000"`).
+- **Periods**: an instant fact (a balance, a share count) has no `period_start`; `period_type=instant` or `duration` picks one kind.
+- **A concept name varies by company.** Apple reports revenue as `RevenueFromContractWithCustomerExcludingAssessedTax`, not `Revenues`. `GET /concepts` lists what the tracked companies use.
+- **`fiscal_year` and `fiscal_period` describe the filing that states the fact**, not the period: the fiscal 2024 revenue above is stated last by the fiscal 2026 10-K, as a comparative. Filter by `period_end`, not by fiscal year.
+- **Errors** are `application/problem+json` (RFC 9457): 404 for an unknown CIK or concept, 422 for a bad parameter (with its location), 503 when the database is unreachable.
+
+  ```json
+  {"type": "about:blank", "title": "Not found", "status": 404, "detail": "No company has CIK 0000000999"}
+  ```
+
+## Quality
+
+- **pytest**, at 100% coverage, against a real PostgreSQL. Tests never reach EDGAR: they run on recorded payloads (VCR cassettes) and in-memory fakes.
+- **dbt** unit tests on mocked raw rows, and data tests (keys, relationships, accepted values) over committed EDGAR fixtures (`make seed-test`).
+- **Strict mypy** and **ruff**; **Squawk** lints each migration's SQL.
+- **CI** (`.github/workflows/ci.yml`) runs `lint`, `tests` (with a migration round trip), `dbt` (with the drift check) and `pr-title` on every PR; `main` only takes squash merges that pass all four.
+
+## Project docs
+
+- [`GLOSSARY.md`](GLOSSARY.md): the domain language (fetch, payload, tracked company, fact, fact report).
+- [`docs/adr/`](docs/adr): architecture decisions (routers, usecases, services, repositories; the test tree).
+- [`CODING_STANDARDS.md`](CODING_STANDARDS.md) and [`CLAUDE.md`](CLAUDE.md): conventions and every `make` target.
+- [`docs/migrations.md`](docs/migrations.md): the zero-downtime migration recipes.
+
+## Scope
+
+Local and CI only: no production deployment, no authentication. v1 tracks about 25 companies through per-company fetches, keeps the recent filings only (not the full history), and runs on demand (`make pipeline`), with no scheduler.

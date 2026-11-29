@@ -10,7 +10,10 @@ from pipeline.curated.enums import PeriodType
 
 @dataclass(frozen=True, order=True)
 class ColumnShape:
-    """A column as PostgreSQL's `information_schema.columns` describes it, such as `bigint` for its type."""
+    """A column as PostgreSQL's `information_schema.columns` describes it.
+
+    Its type is PostgreSQL's name for it, such as `bigint`.
+    """
 
     table: str
     column: str
@@ -149,7 +152,7 @@ class FactFilters(BaseModel):
 
 
 class CompanyFactFilters(FactFilters):
-    """The filters of a company's facts list: those of both lists, plus the taxonomy and concept."""
+    """The filters of a company's facts list: both lists' filters, plus taxonomy and concept."""
 
     taxonomy: str | None = Field(
         default=None, min_length=1, description="Facts of this taxonomy, such as `us-gaap`"

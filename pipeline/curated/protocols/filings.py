@@ -11,5 +11,8 @@ class FilingRepository(Protocol):
     async def list_filings(
         self, cik: int, filters: FilingFilters, page: PageRequest[FilingSortKey]
     ) -> list[FilingDetails]:
-        """Return up to `page.limit + 1` filings of the company after `page.after`, newest first."""
+        """Return up to `page.limit + 1` of the company's filings after `page.after`.
+
+        They are sorted newest first.
+        """
         ...

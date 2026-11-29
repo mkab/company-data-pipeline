@@ -83,7 +83,19 @@ async def database_unreachable_exception_handler(
 def add_exception_handlers(app: FastAPI) -> None:
     # Starlette types a handler as taking any `Exception`,
     # though it only ever calls one with the class it is registered for
-    app.add_exception_handler(HTTPException, http_exception_handler)  # type: ignore[arg-type]
-    app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
-    app.add_exception_handler(NotFoundError, not_found_exception_handler)  # type: ignore[arg-type]
-    app.add_exception_handler(DatabaseUnreachableError, database_unreachable_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(
+        HTTPException,
+        http_exception_handler,  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        RequestValidationError,
+        validation_exception_handler,  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        NotFoundError,
+        not_found_exception_handler,  # type: ignore[arg-type]
+    )
+    app.add_exception_handler(
+        DatabaseUnreachableError,
+        database_unreachable_exception_handler,  # type: ignore[arg-type]
+    )

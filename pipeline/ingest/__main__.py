@@ -47,7 +47,8 @@ def main() -> int:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
     try:
-        settings = EdgarSettings()  # type: ignore[call-arg]  # pydantic-settings fills the field from env vars
+        # pydantic-settings fills the field from env vars
+        settings = EdgarSettings()  # type: ignore[call-arg]
     except pydantic.ValidationError:
         logger.error(
             "EDGAR_USER_AGENT is required: "

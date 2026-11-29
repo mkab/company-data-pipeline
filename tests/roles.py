@@ -35,7 +35,10 @@ def role_database_url(role: str) -> str:
 
 
 def clear_database_caches() -> None:
-    """Forget the cached settings, engine and session factory, so the next use reads `DATABASE_URL` again."""
+    """Forget the cached settings, engine and session factory.
+
+    The next use then reads `DATABASE_URL` again.
+    """
     get_settings.cache_clear()
     get_engine.cache_clear()
     get_sessionmaker.cache_clear()

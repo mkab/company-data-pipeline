@@ -19,7 +19,8 @@ from alembic.script import ScriptDirectory
 
 ALEMBIC_CONFIG_PATH = Path(__file__).resolve().parent.parent / "alembic.ini"
 
-# The first revision's SQL also creates Alembic's own version table, whose varchar column is not ours to change.
+# The first revision's SQL also creates Alembic's own version table,
+# whose varchar column is not ours to change.
 # A Squawk ignore comment covers the line after it only
 VERSION_COLUMN_DDL = "version_num VARCHAR(32)"
 VERSION_COLUMN_IGNORE = "-- squawk-ignore prefer-text-field\n"

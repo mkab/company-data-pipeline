@@ -16,6 +16,7 @@ def decode_cursor[SortKey: BaseModel](cursor: str, sort_key_type: type[SortKey])
     """
     try:
         return sort_key_type.model_validate_json(base64.urlsafe_b64decode(cursor))
-    # binascii.Error (bad base64) and pydantic.ValidationError (bad JSON or key) are both ValueErrors
+    # binascii.Error (bad base64) and pydantic.ValidationError (bad JSON or key)
+    # are both ValueErrors
     except ValueError as error:
         raise InvalidCursorError(cursor) from error

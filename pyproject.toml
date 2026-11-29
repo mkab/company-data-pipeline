@@ -131,6 +131,12 @@ ignore = [
 task-tags = ["HACK", "TODO", "FIXME"]
 
 
+# ruff format keeps code within `line-length`, but never rewraps a comment or a docstring:
+# W505 holds them to the same ceiling
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 99
+
+
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 

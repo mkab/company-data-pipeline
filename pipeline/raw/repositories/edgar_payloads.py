@@ -19,7 +19,8 @@ class PostgresEdgarPayloadRepository:
             insert(EdgarPayload)
             .values(
                 sha256=sha256,
-                # Cast in the database, so the JSON is parsed once and never re-serialised in Python
+                # Cast in the database,
+                # so the JSON is parsed once and never re-serialised in Python
                 payload=sa.cast(sa.literal(payload_json, sa.Text), JSONB),
             )
             .on_conflict_do_nothing(index_elements=[EdgarPayload.sha256])

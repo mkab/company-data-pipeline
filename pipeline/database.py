@@ -124,7 +124,8 @@ def include_managed_schemas(
 ) -> bool:
     """Keep autogenerate from reflecting any schema Alembic does not manage.
 
-    `None` is the default schema, which Alembic keeps so a table declared without a schema is still compared.
+    `None` is the default schema,
+    which Alembic keeps so a table declared without a schema is still compared.
     Names below a schema follow it, since autogenerate only reflects the schemas it keeps.
     """
     if type_ != "schema":

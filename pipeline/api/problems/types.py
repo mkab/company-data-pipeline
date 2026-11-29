@@ -11,7 +11,10 @@ class ProblemDetail(BaseModel):
 
 
 class InvalidParameter(BaseModel):
-    """One parameter a validation error names: where it is (such as `["query", "limit"]`), and why."""
+    """One parameter a validation error names: where it is, and why.
+
+    Its location is a path, such as `["query", "limit"]`.
+    """
 
     location: list[str | int]
     message: str

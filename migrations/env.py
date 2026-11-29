@@ -22,7 +22,8 @@ if config.config_file_name is not None:
 
 
 # Shared by the offline and online runs.
-# Only the schemas Alembic manages are reflected, so autogenerate never touches dbt's `staging` and `curated`
+# Only the schemas Alembic manages are reflected,
+# so autogenerate never touches dbt's `staging` and `curated`
 CONFIGURE_OPTIONS: dict[str, Any] = {
     "target_metadata": alembic_metadata,
     "include_schemas": True,
@@ -31,7 +32,8 @@ CONFIGURE_OPTIONS: dict[str, Any] = {
 
 # Set once per run, before the first migration, and kept by the session across autocommit blocks.
 # A migration waiting on a busy table gives up instead of queueing every query behind it.
-# A long build (see "A big index" in docs/migrations.md) lifts the statement timeout, then sets it back
+# A long build (see "A big index" in docs/migrations.md) lifts the statement timeout,
+# then sets it back
 SESSION_TIMEOUTS = (
     "SET lock_timeout = '5s'",
     "SET statement_timeout = '60s'",
