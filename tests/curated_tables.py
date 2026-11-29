@@ -22,7 +22,10 @@ API_GRANTS = (
 
 
 async def create_curated_tables() -> None:
-    """Replace the curated tables with empty ones, as declared, and grant the api role."""
+    """Replace the curated tables with empty ones built from `curated_metadata`.
+
+    The api role is then granted them, as dbt grants it.
+    """
     async with connecting_as("dbt") as engine, engine.begin() as connection:
         await connection.execute(sa.schema.CreateSchema(CURATED_SCHEMA, if_not_exists=True))
         await connection.run_sync(curated_metadata.drop_all)

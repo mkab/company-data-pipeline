@@ -120,9 +120,9 @@ class PostgresFactRepository:
         filters: FactFilters,
         page: PageRequest[ConceptFactSortKey],
     ) -> list[FactDetails]:
-        """Return up to `page.limit + 1` of the concept's facts after the cursor, across companies.
+        """Return up to `page.limit + 1` of the concept's facts after `page.after`.
 
-        Sorted by CIK and unit, then `PERIOD_ORDER`.
+        They span every company, sorted by CIK and unit, then `PERIOD_ORDER`.
         The extra row tells `build_page` another page follows.
         """
         leading_key = sa.tuple_(Fact.cik, Fact.unit)

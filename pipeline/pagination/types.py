@@ -7,7 +7,7 @@ from pydantic import BaseModel
 class PageRequest[SortKey: BaseModel]:
     """The page a request asks for: at most `limit` rows, sorted after `after`.
 
-    From the start when `after` is `None`.
+    It starts from the first row when `after` is `None`.
     """
 
     limit: int

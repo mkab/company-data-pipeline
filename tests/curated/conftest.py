@@ -125,7 +125,7 @@ async def four_concepts(dbt_session: AsyncSession) -> None:
 
 @pytest.fixture
 async def apple_and_microsoft_facts(dbt_session: AsyncSession) -> None:
-    """Seven Apple facts, instant and duration, over two taxonomies, and three other companies'.
+    """Seven Apple facts, instant and duration, over two taxonomies, and three facts of two others.
 
     Microsoft has two facts, and SAP its IFRS revenue.
 
