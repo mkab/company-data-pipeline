@@ -8,8 +8,6 @@ from pipeline.raw.models import EdgarPayload
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from pipeline.raw.models import EdgarFetch
-
 
 class PostgresEdgarPayloadRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -35,13 +33,3 @@ class PostgresEdgarPayloadRepository:
             sa.select(EdgarPayload.id).where(EdgarPayload.sha256 == sha256)
         )
         return result.scalar_one()
-
-
-class PostgresEdgarFetchRepository:
-    def __init__(self, session: AsyncSession) -> None:
-        self.session = session
-
-    async def add(self, fetch: EdgarFetch) -> None:
-        """Insert a fetch row, flushed so a constraint violation is raised here."""
-        self.session.add(fetch)
-        await self.session.flush()
