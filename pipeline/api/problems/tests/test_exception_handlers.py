@@ -4,6 +4,7 @@ import pytest
 
 from pipeline.api.problems.tests.apps import (
     app_raising_a_404_of_ours,
+    app_raising_a_database_unreachable_error,
     app_raising_a_not_found_error,
     app_with_a_query_parameter,
 )
@@ -51,6 +52,20 @@ async def test_a_not_found_error_is_a_404_problem_with_its_detail() -> None:
         "title": "Not found",
         "status": 404,
         "detail": "No concept us-gaap/Revenues",
+    }
+
+
+async def test_a_database_unreachable_error_is_a_503_problem() -> None:
+    async with client_for(app_raising_a_database_unreachable_error()) as client:
+        response = await client.get("/ready")
+
+    assert response.status_code == 503
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json() == {
+        "type": "about:blank",
+        "title": "Service unavailable",
+        "status": 503,
+        "detail": "The database is unreachable",
     }
 
 

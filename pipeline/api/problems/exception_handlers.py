@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException
 from pipeline.api.problems.constants import INVALID_REQUEST_DETAIL, PROBLEM_MEDIA_TYPE
 from pipeline.api.problems.titles import status_title
 from pipeline.api.problems.types import InvalidParameter, ProblemDetail, ValidationProblem
-from pipeline.exceptions import NotFoundError
+from pipeline.exceptions import DatabaseUnreachableError, NotFoundError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -68,9 +68,22 @@ async def not_found_exception_handler(request: Request, error: NotFoundError) ->
     return problem_response(problem)
 
 
+async def database_unreachable_exception_handler(
+    request: Request, error: DatabaseUnreachableError
+) -> JSONResponse:
+    """Serve a `DatabaseUnreachableError` as a 503 problem, its message the detail."""
+    problem = ProblemDetail(
+        title=status_title(HTTPStatus.SERVICE_UNAVAILABLE),
+        status=HTTPStatus.SERVICE_UNAVAILABLE,
+        detail=str(error),
+    )
+    return problem_response(problem)
+
+
 def add_exception_handlers(app: FastAPI) -> None:
     # Starlette types a handler as taking any `Exception`,
     # though it only ever calls one with the class it is registered for
     app.add_exception_handler(HTTPException, http_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(NotFoundError, not_found_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(DatabaseUnreachableError, database_unreachable_exception_handler)  # type: ignore[arg-type]

@@ -1,8 +1,7 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.exc import DBAPIError
+from fastapi import APIRouter, Depends
 
 # FastAPI reads the route signature at runtime
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002
@@ -11,8 +10,6 @@ from pipeline.api.dependencies import get_session
 from pipeline.api.problems.types import ProblemDetail
 from pipeline.api.types import HealthResponse
 from pipeline.database import ping_database
-
-DATABASE_UNREACHABLE_DETAIL = "The database is unreachable"
 
 router = APIRouter(prefix="/health")
 
@@ -31,10 +28,5 @@ async def ready(session: Annotated[AsyncSession, Depends(get_session)]) -> Healt
     """Report that the API can serve requests:
     it reaches the database as its own role.
     """
-    try:
-        await ping_database(session)
-    except DBAPIError as error:
-        raise HTTPException(
-            HTTPStatus.SERVICE_UNAVAILABLE, detail=DATABASE_UNREACHABLE_DETAIL
-        ) from error
+    await ping_database(session)
     return HealthResponse(status="ok")

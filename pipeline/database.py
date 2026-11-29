@@ -6,9 +6,11 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy import MetaData
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from pipeline.exceptions import DatabaseUnreachableError
 from pipeline.settings import get_settings
 
 if TYPE_CHECKING:
@@ -103,10 +105,11 @@ async def session_scope() -> AsyncIterator[AsyncSession]:
 
 
 async def ping_database(session: AsyncSession) -> None:
-    """Run `SELECT 1`,
-    which raises `sqlalchemy.exc.DBAPIError` when the database is unreachable.
-    """
-    await session.execute(sa.select(1))
+    """Run `SELECT 1`, raising `DatabaseUnreachableError` when the database does not answer."""
+    try:
+        await session.execute(sa.select(1))
+    except DBAPIError as error:
+        raise DatabaseUnreachableError from error
 
 
 def include_managed_schemas(
