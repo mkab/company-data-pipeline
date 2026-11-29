@@ -27,9 +27,13 @@ models:
         select: [api]
 
 # Model grants cover the tables.
-# Reading them also needs usage on the schema
+# Reading them also needs usage on the schema.
+#
+# dbt names the curated indexes after its build tables,
+# so they get stable names once the build is done
 on-run-end:
   - "{{ grant_curated_schema_usage() }}"
+  - "{{ rename_curated_indexes() }}"
 
 flags:
   send_anonymous_usage_stats: false
