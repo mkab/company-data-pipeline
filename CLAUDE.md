@@ -47,7 +47,7 @@ Ruff (`pyproject.toml`) enforces most of these, plus no naive datetimes (`DTZ`),
 
 - **Layers: router, usecase, service, repository** (`docs/adr/0001-routers-usecases-services-repositories.md`). Business rules live in usecases and services; repositories only query.
 - **No `try` in routers.** A route calls a usecase or service and builds the response (pagination included). A service raises a domain exception (`pipeline.exceptions.NotFoundError`, `DatabaseUnreachableError` or a subclass, its message the user-facing detail), and a handler in `pipeline/api/problems/exception_handlers.py` serves it as a problem. A new kind of error gets its own handler there.
-- **One class per module in a layer package.** `models`, `repositories`, `protocols`, `services` and `usecases` are packages with one model, repository, Protocol, service or usecase per module, named for what it holds (`pipeline/curated/repositories/companies.py`). Each package's `__init__.py` re-exports them in `__all__`, which also registers every model on its metadata. Tests mirror the split (`pipeline/curated/tests/repositories/test_companies.py`).
+- **One class per module in a layer package.** `models`, `repositories`, `protocols`, `services` and `usecases` are packages with one model, repository, Protocol, service or usecase per module, named for what it holds (`pipeline/curated/repositories/companies.py`). Each package's `__init__.py` re-exports them in `__all__`, which also registers every model on its metadata. Tests mirror the split (`tests/curated/repositories/test_companies.py`).
 - **Tables are declarative models** inheriting from `pipeline.database.ModelBase`, never Core `sa.Table`s. `ModelBase` and `DeclarativeBase` are in ruff's `runtime-evaluated-base-classes`, since SQLAlchemy reads `Mapped[...]` at runtime.
 - **Curated tables are the exception to `ModelBase`**: dbt builds them, so their models (`pipeline/curated/models/`) inherit from `pipeline.database.CuratedModelBase`, which adds no standard columns and keeps them off Alembic's metadata. Each mirrors its dbt contract (`dbt/models/curated/_curated__models.yml`): change both together, or `make curated-drift` fails CI.
 - **Never build SQL from strings.** Every value reaches the database as a bound parameter, never by f-string, `%` or `.format()` into the statement (ruff `S608`). This covers the Python code; dbt models are SQL by design and take values through `ref`, `source` and `var`, not string building.
@@ -82,9 +82,11 @@ The judgement rules (backward compatibility, drops over several releases, a roll
 
 ## Testing
 
-pytest. Test data comes from factories (factory_boy), in a `factories.py` next to the tests of the package whose rows they build. A test calls a factory with the fields it relies on, as literals. A fixture is a named scenario several tests reuse; the root `conftest.py` holds no test data, only global patches and shared utilities.
+pytest. Tests live in the top-level `tests/` package, whose tree mirrors `pipeline/` (`docs/adr/0002-tests-in-a-top-level-tree.md`): the tests of `pipeline/<package>/` are in `tests/<package>/`, never inside `pipeline/`. Every folder in it has an `__init__.py`, and helpers are imported absolutely (`from tests.curated.factories import CompanyFactory`).
 
-A test module holds its tests, its constants at the top, and helpers only its tests use. Test-only classes and models never sit in it: they go in the tests package's `types.py`, a test app (a throwaway FastAPI app around one dependency or handler) in its `apps.py`, other shared helpers in a module named for what they do (such as `clients.py`), and fixtures in a `conftest.py`. A conftest only defines fixtures: a test never imports from it.
+Test data comes from factories (factory_boy), in a `factories.py` in the mirror folder of the package whose rows they build. A test calls a factory with the fields it relies on, as literals. A fixture is a named scenario several tests reuse; `tests/conftest.py` holds no test data, only global patches and shared utilities.
+
+A test module holds its tests, its constants at the top, and helpers only its tests use. Test-only classes and models never sit in it: they go in its folder's `types.py`, a test app (a throwaway FastAPI app around one dependency or handler) in its `apps.py`, other shared helpers in a module named for what they do (such as `clients.py`), and fixtures in a `conftest.py`. A conftest only defines fixtures: a test never imports from it.
 
 Tests never call a real external source: they run against recorded or mocked responses.
 
