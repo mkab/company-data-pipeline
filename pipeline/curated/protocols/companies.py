@@ -6,9 +6,6 @@ if TYPE_CHECKING:
         CompanyFilters,
         CompanySortKey,
         CompanySummary,
-        FilingDetails,
-        FilingFilters,
-        FilingSortKey,
     )
     from pipeline.pagination.types import PageRequest
 
@@ -28,14 +25,4 @@ class CompanyRepository(Protocol):
 
     async def company_exists(self, cik: int) -> bool:
         """Return whether a company has this CIK."""
-        ...
-
-
-class FilingRepository(Protocol):
-    """The filing reads a service depends on: Postgres in the application, a fake in unit tests."""
-
-    async def list_filings(
-        self, cik: int, filters: FilingFilters, page: PageRequest[FilingSortKey]
-    ) -> list[FilingDetails]:
-        """Return up to `page.limit + 1` filings of the company after `page.after`, newest first."""
         ...
