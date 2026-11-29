@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -9,6 +10,8 @@ from tests.exceptions import SessionScopeError
 from tests.raw.factories import EdgarPayloadFactory
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from alembic.runtime.environment import NameFilterType
 
 
@@ -62,3 +65,24 @@ async def test_session_scope_rolls_back_and_reraises_on_error() -> None:
         await add_a_payload_then_fail()
 
     assert await count_payloads() == 0
+
+
+async def read_timestamp_and_timezone() -> tuple[datetime, str]:
+    async with session_scope() as session:
+        result = await session.execute(
+            sa.select(
+                sa.cast(sa.literal("2025-10-31 10:01:26+00"), sa.DateTime(timezone=True)),
+                sa.func.current_setting("TimeZone"),
+            )
+        )
+        timestamp, timezone = result.one()
+    return timestamp, timezone
+
+
+@pytest.mark.anyio
+@pytest.mark.usefixtures("connection_defaulting_to_new_york_time")
+async def test_a_session_reads_timestamps_in_utc_whatever_the_connection_default() -> None:
+    timestamp, timezone = await read_timestamp_and_timezone()
+
+    assert timezone == "UTC"
+    assert timestamp.utcoffset() == timedelta(0)

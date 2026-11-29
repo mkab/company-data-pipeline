@@ -97,6 +97,14 @@ async def database_url_as_api(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[
 
 
 @pytest.fixture
+def connection_defaulting_to_new_york_time(
+    monkeypatch: pytest.MonkeyPatch, database_url_as_api: None
+) -> None:
+    """Have libpq ask for New York time on connecting (`PGTZ`), as a server or client default might."""
+    monkeypatch.setenv("PGTZ", "America/New_York")
+
+
+@pytest.fixture
 async def database_url_as_ingest(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
     """Point `DATABASE_URL`, and so `session_scope`, at the ingest role, which can write raw.
 

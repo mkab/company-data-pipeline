@@ -17,7 +17,9 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
     from alembic.runtime.environment import NameFilterParentNames, NameFilterType
+    from sqlalchemy.engine.interfaces import DBAPIConnection
     from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+    from sqlalchemy.pool import ConnectionPoolEntry
 
 # Alembic manages these schemas only.
 # dbt creates and owns `staging` and `curated`, so autogenerate must never touch them
@@ -35,6 +37,10 @@ NAMING_CONVENTION = {
     "fk": "%(table_name)s_%(column_0_N_name)s_fkey",
     "pk": "%(table_name)s_pkey",
 }
+
+# Every connection reads timestamps in UTC, whatever the server's or the client's default,
+# so a `timestamptz` reaches Python, and the API's JSON, as UTC
+SET_UTC = "SET TIME ZONE 'UTC'"
 
 # The tables Alembic manages are declared on this metadata
 alembic_metadata = MetaData(naming_convention=NAMING_CONVENTION)
@@ -82,8 +88,23 @@ class CuratedModelBase(DeclarativeBase):
 
 @cache
 def get_engine() -> AsyncEngine:
-    """Return the engine for `DATABASE_URL`, created on first call."""
-    return create_async_engine(get_settings().database_url)
+    """Return the engine for `DATABASE_URL`, created on first call, its connections in UTC."""
+    engine = create_async_engine(get_settings().database_url)
+    sa.event.listen(engine.sync_engine, "connect", set_utc)
+    return engine
+
+
+def set_utc(dbapi_connection: DBAPIConnection, connection_record: ConnectionPoolEntry) -> None:
+    """Set a new connection's time zone to UTC, after any default the server or libpq applied.
+
+    In autocommit, as SQLAlchemy's recipe does, so no transaction rollback undoes it.
+    """
+    autocommit = dbapi_connection.autocommit
+    dbapi_connection.autocommit = True
+    cursor = dbapi_connection.cursor()
+    cursor.execute(SET_UTC)
+    cursor.close()
+    dbapi_connection.autocommit = autocommit
 
 
 @cache
