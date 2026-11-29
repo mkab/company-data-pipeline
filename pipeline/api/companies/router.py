@@ -14,9 +14,12 @@ from pipeline.api.problems.types import ProblemDetail
 from pipeline.curated.services import CompanyService  # noqa: TC001
 from pipeline.curated.types import (
     CompanyDetails,  # noqa: TC001
+    CompanyFactFilters,  # noqa: TC001
+    CompanyFactSortKey,
     CompanyFilters,  # noqa: TC001
     CompanySortKey,
     CompanySummary,
+    FactDetails,
     FilingDetails,
     FilingFilters,  # noqa: TC001
     FilingSortKey,
@@ -60,3 +63,15 @@ async def list_filings(
     """List a company's filings, newest first."""
     filings = await service.list_filings(cik, filters, page)
     return build_page(filings, page, FilingDetails.sort_key)
+
+
+@router.get("/{cik}/facts", responses=UNKNOWN_CIK_RESPONSES)
+async def list_facts(
+    cik: Annotated[int, Depends(cik_from_path)],
+    filters: Annotated[CompanyFactFilters, Query()],
+    page: Annotated[PageRequest[CompanyFactSortKey], Depends(page_request(CompanyFactSortKey))],
+    service: Annotated[CompanyService, Depends(company_service)],
+) -> Page[FactDetails]:
+    """List a company's facts by taxonomy, concept and unit, newest period first, instants last."""
+    facts = await service.list_facts(cik, filters, page)
+    return build_page(facts, page, FactDetails.company_sort_key)
