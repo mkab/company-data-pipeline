@@ -1,6 +1,8 @@
 # company-data-pipeline
 
-[![CI](https://github.com/mkab/company-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/mkab/company-data-pipeline/actions/workflows/ci.yml)
+[![CI](https://github.com/mkab/company-data-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mkab/company-data-pipeline/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](pyproject.toml)
+[![Python](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml)
 
 An ELT pipeline over SEC EDGAR: a CLI job fetches company data and keeps every payload as received, dbt models it into tested tables, and a read-only FastAPI service serves them.
 
