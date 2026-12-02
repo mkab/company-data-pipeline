@@ -16,6 +16,8 @@ flowchart LR
     raw -->|dbt| staging[(staging<br/>parsed views)]
     staging -->|dbt| curated[(curated<br/>tables with contracts)]
     curated -->|read only| api[FastAPI /v1]
+    api -->|HTTP| mcp[MCP server<br/>stdio]
+    mcp --> client[Claude Code<br/>Claude Desktop]
 ```
 
 - **Ingest** (`make ingest`) fetches the tickers file, then each tracked company's submissions and company facts (`config/tracked_companies.toml`, about 25 companies). It holds to 5 requests a second and retries on transport errors and on 429, 500, 502, 503 and 504. It records every fetch that gets an answer, including a company with no company facts (a 404).
@@ -23,6 +25,7 @@ flowchart LR
 - **staging** (dbt views) parses the latest payload of each dataset.
 - **curated** (dbt tables) is what the API reads: companies, tickers, filings, concepts and facts. A fact is reported by several filings; the latest filed fact report wins. Each table has an enforced contract, and a CI check fails when the Python models drift from it.
 - **The API** connects as a role that can only read `curated`. Each service (ingest, dbt, api) has its own database role.
+- **The MCP server** (`make mcp`) serves the API to Claude Code or Claude Desktop, one tool per endpoint, calling the API over HTTP.
 
 ## Quickstart
 
@@ -91,6 +94,29 @@ curl 'localhost:8001/v1/companies/320193/facts?concept=RevenueFromContractWithCu
   {"type": "about:blank", "title": "Not found", "status": 404, "detail": "No company has CIK 0000000999"}
   ```
 
+## MCP server
+
+The `/v1` API, served to an LLM client over the [Model Context Protocol](https://modelcontextprotocol.io): Claude Code, Claude Desktop or any MCP client can answer questions about the tracked companies' filings and facts. It has one read-only tool per endpoint (`list_companies`, `get_company`, `list_company_filings`, `list_company_facts`, `list_concepts`, `get_concept`, `list_concept_facts`), with the endpoint's params, returning its JSON. An API problem, such as an unknown CIK, comes back as a tool error carrying its `detail`. Paging is the model's to do: it passes `next_cursor` back as `cursor`.
+
+It is an HTTP client of the API ([ADR 0003](docs/adr/0003-mcp-server-is-an-http-client-of-v1.md)), run on the host on stdio (`make mcp`), so it needs the API up and loaded first (`make up`, then the Quickstart). It calls `API_BASE_URL` (`.env`, default `http://localhost:8001`). No API key is needed: the client's own Claude makes the model calls.
+
+**Claude Code**: the committed [`.mcp.json`](.mcp.json) registers it for this repo. Start Claude Code at the repo root, approve the `company-data-pipeline` server, and ask, for example, "What was Apple's revenue in its latest fiscal year?".
+
+**Claude Desktop**: add it to `claude_desktop_config.json` (Settings, Developer, Edit config), with the repo's absolute path, then restart the app:
+
+```json
+{
+  "mcpServers": {
+    "company-data-pipeline": {
+      "command": "make",
+      "args": ["--silent", "--directory", "/absolute/path/to/company-data-pipeline", "mcp"]
+    }
+  }
+}
+```
+
+Claude Desktop starts it with a minimal `PATH`: if it cannot find `make` or `uv`, give `command` their absolute paths (`which make`, `which uv`).
+
 ## Quality
 
 - **pytest**, at 100% coverage, against a real PostgreSQL. Tests never reach EDGAR: they run on recorded payloads (VCR cassettes) and in-memory fakes.
@@ -101,7 +127,7 @@ curl 'localhost:8001/v1/companies/320193/facts?concept=RevenueFromContractWithCu
 ## Project docs
 
 - [`GLOSSARY.md`](GLOSSARY.md): the domain language (fetch, payload, tracked company, fact, fact report).
-- [`docs/adr/`](docs/adr): architecture decisions (routers, usecases, services, repositories; the test tree).
+- [`docs/adr/`](docs/adr): architecture decisions (routers, usecases, services, repositories; the test tree; the MCP server over HTTP).
 - [`CODING_STANDARDS.md`](CODING_STANDARDS.md) and [`CLAUDE.md`](CLAUDE.md): conventions and every `make` target.
 - [`docs/migrations.md`](docs/migrations.md): the zero-downtime migration recipes.
 
