@@ -5,8 +5,10 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 
 from pipeline.api.pagination.constants import (
+    CURSOR_DESCRIPTION,
     DEFAULT_PAGE_LIMIT,
     INVALID_CURSOR_MESSAGE,
+    LIMIT_DESCRIPTION,
     MAX_PAGE_LIMIT,
 )
 from pipeline.api.pagination.cursors import decode_cursor
@@ -26,10 +28,10 @@ def page_request[SortKey: BaseModel](
     """
 
     def read_page_request(
-        limit: Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
-        cursor: Annotated[
-            str | None, Query(description="The `next_cursor` of the previous page")
-        ] = None,
+        limit: Annotated[
+            int, Query(ge=1, le=MAX_PAGE_LIMIT, description=LIMIT_DESCRIPTION)
+        ] = DEFAULT_PAGE_LIMIT,
+        cursor: Annotated[str | None, Query(description=CURSOR_DESCRIPTION)] = None,
     ) -> PageRequest[SortKey]:
         if cursor is None:
             return PageRequest(limit=limit, after=None)

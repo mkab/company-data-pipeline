@@ -28,6 +28,7 @@ help:
 	@echo "  curated-drift  	compare the test database's curated columns with their Python declaration"
 	@echo "                 	(after \`make dbt ARGS="build --target test"\`, as CI does)"
 	@echo "  pipeline       	ingest, then dbt build"
+	@echo "  mcp            	serve the API as an MCP server on stdio, on the host (needs \`make up\`)"
 	@echo "  lint           	run the code linters, without fixing anything (lint-migrations included)"
 	@echo "  lint-migrations	lint the SQL of every migration revision with Squawk"
 	@echo "  format         	reformat code and apply the safe lint fixes"
@@ -122,6 +123,12 @@ curated-drift:
 pipeline:
 	$(MAKE) ingest
 	$(MAKE) dbt ARGS=build
+
+.PHONY: mcp
+mcp:
+	@# On the host, as an HTTP client of the API `make up` serves (API_PORT, or API_BASE_URL), so it needs no database role.
+	@# stdout is the MCP stream: nothing else may print there
+	@uv run --quiet python -m pipeline.mcp
 
 .PHONY: lint
 lint:

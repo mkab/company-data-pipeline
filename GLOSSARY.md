@@ -73,3 +73,13 @@ _Avoid_: Data point, metric, financial
 **Fact report**:
 One statement of a fact in one filing. The same fact is usually reported several times, for example in a 10-Q and again as a comparative in the next 10-K.
 _Avoid_: Occurrence, fact (for a single filing's statement)
+
+### Serving
+
+**MCP server**:
+The process that serves the `/v1` API to an LLM client (Claude Code, Claude Desktop) over the Model Context Protocol. It calls the API over HTTP and never the database.
+_Avoid_: Agent, plugin, connector
+
+**MCP tool**:
+One operation the MCP server offers a model, mirroring one `/v1` endpoint: its params are the endpoint's, and its result is the endpoint's JSON response.
+_Avoid_: Function, command, action

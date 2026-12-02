@@ -1,7 +1,7 @@
 from functools import cache
 
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -34,6 +34,28 @@ class EdgarSettings(BaseSettings):
     """
 
     edgar_user_agent: str = Field(min_length=1)
+
+
+class McpSettings(BaseSettings):
+    """Configuration the MCP server reads from environment variables.
+
+    It calls the API on the host port `make up` publishes, `API_PORT`,
+    unless `API_BASE_URL` names another place.
+    It is kept apart from `Settings`,
+    so the API starts without it, and the MCP server without a database URL.
+    The server runs on the host, where Compose does not pass `.env` on,
+    so it reads `.env` itself, an environment variable taking precedence.
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    api_port: int = 8001
+    api_base_url: str | None = None
+
+    @property
+    def api_url(self) -> str:
+        """Return where the API listens: `API_BASE_URL`, or `API_PORT` on localhost."""
+        return self.api_base_url or f"http://localhost:{self.api_port}"
 
 
 @cache

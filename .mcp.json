@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "company-data-pipeline": {
+      "command": "make",
+      "args": ["--silent", "mcp"]
+    }
+  }
+}
