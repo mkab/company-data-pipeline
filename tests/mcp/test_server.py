@@ -108,7 +108,8 @@ async def test_a_list_turns_a_422_problem_into_a_tool_error(mcp_client: Client, 
     result = await mcp_client.call_tool(tool, {"cursor": "not-a-cursor"})
 
     assert tool_error_text(result) == (
-        f"Error executing tool {tool}: One or more request parameters are not valid"
+        f"Error executing tool {tool}: One or more request parameters are not valid: "
+        "query.cursor: Cursor is not one a previous page returned"
     )
 
 
@@ -162,16 +163,24 @@ async def test_list_company_filings_passes_each_filter_on(
 
 
 @pytest.mark.parametrize(
-    "arguments",
-    [{"concept": "Assets"}, {"period_type": "instant"}],
+    ("arguments", "values"),
+    [
+        ({"taxonomy": "dei"}, ["14776353000"]),
+        ({"concept": "Assets"}, ["359241000000"]),
+        ({"unit": "EUR"}, ["1"]),
+        ({"period_end_from": "2025-10-01"}, ["14776353000"]),
+        ({"period_end_to": "2024-12-31"}, ["1"]),
+        ({"period_type": "duration"}, ["416161000000", "94036000000"]),
+        ({"form": "10-Q"}, ["94036000000"]),
+    ],
 )
 @pytest.mark.usefixtures("apple_and_microsoft_on_file")
 async def test_list_company_facts_passes_each_filter_on(
-    mcp_client: Client, arguments: dict[str, Any]
+    mcp_client: Client, arguments: dict[str, Any], values: list[str]
 ) -> None:
     result = await mcp_client.call_tool("list_company_facts", {"cik": "320193", **arguments})
 
-    assert [fact["concept"] for fact in result_json(result)["data"]] == ["Assets"]
+    assert [fact["value"] for fact in result_json(result)["data"]] == values
 
 
 @pytest.mark.usefixtures("apple_and_microsoft_on_file")
@@ -232,7 +241,7 @@ async def test_an_unknown_concept_is_a_tool_error_carrying_the_problem_s_detail(
 async def test_list_concept_facts_returns_the_api_s_page(mcp_client: Client) -> None:
     result = await mcp_client.call_tool(
         "list_concept_facts",
-        {"taxonomy": "us-gaap", "concept": "Revenues", "period_type": "duration"},
+        {"taxonomy": "us-gaap", "concept": "Revenues", "unit": "USD", "form": "10-K"},
     )
 
     assert result_json(result) == {
@@ -257,10 +266,22 @@ async def test_list_concept_facts_returns_the_api_s_page(mcp_client: Client) -> 
     }
 
 
+@pytest.mark.parametrize(
+    ("arguments", "values"),
+    [
+        ({"unit": "EUR"}, ["1"]),
+        ({"period_end_from": "2025-09-01"}, ["416161000000"]),
+        ({"period_end_to": "2024-12-31"}, ["1"]),
+        ({"period_type": "instant"}, ["1"]),
+        ({"form": "10-Q"}, ["94036000000"]),
+    ],
+)
 @pytest.mark.usefixtures("apple_and_microsoft_on_file")
-async def test_list_concept_facts_passes_a_filter_on(mcp_client: Client) -> None:
+async def test_list_concept_facts_passes_each_filter_on(
+    mcp_client: Client, arguments: dict[str, Any], values: list[str]
+) -> None:
     result = await mcp_client.call_tool(
-        "list_concept_facts", {"taxonomy": "us-gaap", "concept": "Revenues", "unit": "EUR"}
+        "list_concept_facts", {"taxonomy": "us-gaap", "concept": "Revenues", **arguments}
     )
 
-    assert result_json(result)["data"] == []
+    assert [fact["value"] for fact in result_json(result)["data"]] == values

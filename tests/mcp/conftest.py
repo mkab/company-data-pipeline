@@ -39,9 +39,11 @@ async def mcp_client(api: ApiClient) -> AsyncIterator[Client]:
 
 @pytest.fixture
 async def apple_and_microsoft_on_file(dbt_session: AsyncSession) -> None:
-    """Apple, tracked, with a 10-K and a 10-Q, its fiscal 2025 revenue and assets.
+    """Apple, tracked, with a 10-K and a 10-Q, and facts that differ on every facts filter.
 
-    Microsoft is there too, untracked. Both concepts are known.
+    Its revenue for fiscal 2025 (10-K) and for a quarter (10-Q), a revenue in EUR (an instant,
+    ending in 2024), its assets (an instant) and its shares outstanding (`dei`).
+    Microsoft is there too, untracked. Both `us-gaap` concepts are known.
     """
     dbt_session.add_all(
         [
@@ -78,6 +80,34 @@ async def apple_and_microsoft_on_file(dbt_session: AsyncSession) -> None:
                 period_start=date(2024, 9, 29),
                 period_end=date(2025, 9, 27),
                 value=Decimal(416161000000),
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="USD",
+                period_start=date(2025, 3, 30),
+                period_end=date(2025, 6, 28),
+                value=Decimal(94036000000),
+                form="10-Q",
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="us-gaap",
+                concept="Revenues",
+                unit="EUR",
+                period_start=None,
+                period_end=date(2024, 9, 28),
+                value=Decimal(1),
+            ),
+            FactFactory.build(
+                cik=320193,
+                taxonomy="dei",
+                concept="EntityCommonStockSharesOutstanding",
+                unit="shares",
+                period_start=None,
+                period_end=date(2025, 10, 17),
+                value=Decimal(14776353000),
             ),
             FactFactory.build(
                 cik=320193,

@@ -4,7 +4,7 @@ A tool's params mirror its endpoint's path and query params, their constraints a
 taken from the API's own declarations, and its result is the API's JSON response as served.
 """
 
-from datetime import date  # noqa: TC003  # the SDK reads the tool signatures at runtime
+from datetime import date
 from typing import TYPE_CHECKING, Annotated
 from urllib.parse import quote
 
@@ -19,7 +19,7 @@ from pipeline.api.pagination.constants import (
     LIMIT_DESCRIPTION,
     MAX_PAGE_LIMIT,
 )
-from pipeline.curated.enums import PeriodType  # noqa: TC001  # read at runtime, as above
+from pipeline.curated.enums import PeriodType
 from pipeline.curated.types import CompanyFactFilters, CompanyFilters, FactFilters, FilingFilters
 from pipeline.mcp.constants import (
     CONCEPT_DESCRIPTION,
@@ -36,6 +36,13 @@ Taxonomy = Annotated[str, Field(min_length=1, description=TAXONOMY_DESCRIPTION)]
 ConceptName = Annotated[str, Field(min_length=1, description=CONCEPT_DESCRIPTION)]
 Limit = Annotated[int, Field(ge=1, le=MAX_PAGE_LIMIT, description=LIMIT_DESCRIPTION)]
 Cursor = Annotated[str | None, Field(description=CURSOR_DESCRIPTION)]
+
+# The filters both facts tools take, as both facts endpoints do
+Unit = Annotated[str | None, FactFilters.model_fields["unit"]]
+PeriodEndFrom = Annotated[date | None, FactFilters.model_fields["period_end_from"]]
+PeriodEndTo = Annotated[date | None, FactFilters.model_fields["period_end_to"]]
+PeriodTypeFilter = Annotated[PeriodType | None, FactFilters.model_fields["period_type"]]
+FactForm = Annotated[str | None, FactFilters.model_fields["form"]]
 
 READ_ONLY = ToolAnnotations(read_only_hint=True)
 
@@ -99,13 +106,11 @@ def build_server(api: ApiClient) -> MCPServer:
         cik: Cik,
         taxonomy: Annotated[str | None, CompanyFactFilters.model_fields["taxonomy"]] = None,
         concept: Annotated[str | None, CompanyFactFilters.model_fields["concept"]] = None,
-        unit: Annotated[str | None, FactFilters.model_fields["unit"]] = None,
-        period_end_from: Annotated[
-            date | None, FactFilters.model_fields["period_end_from"]
-        ] = None,
-        period_end_to: Annotated[date | None, FactFilters.model_fields["period_end_to"]] = None,
-        period_type: Annotated[PeriodType | None, FactFilters.model_fields["period_type"]] = None,
-        form: Annotated[str | None, FactFilters.model_fields["form"]] = None,
+        unit: Unit = None,
+        period_end_from: PeriodEndFrom = None,
+        period_end_to: PeriodEndTo = None,
+        period_type: PeriodTypeFilter = None,
+        form: FactForm = None,
         limit: Limit = DEFAULT_PAGE_LIMIT,
         cursor: Cursor = None,
     ) -> str:
@@ -140,13 +145,11 @@ def build_server(api: ApiClient) -> MCPServer:
     async def list_concept_facts(
         taxonomy: Taxonomy,
         concept: ConceptName,
-        unit: Annotated[str | None, FactFilters.model_fields["unit"]] = None,
-        period_end_from: Annotated[
-            date | None, FactFilters.model_fields["period_end_from"]
-        ] = None,
-        period_end_to: Annotated[date | None, FactFilters.model_fields["period_end_to"]] = None,
-        period_type: Annotated[PeriodType | None, FactFilters.model_fields["period_type"]] = None,
-        form: Annotated[str | None, FactFilters.model_fields["form"]] = None,
+        unit: Unit = None,
+        period_end_from: PeriodEndFrom = None,
+        period_end_to: PeriodEndTo = None,
+        period_type: PeriodTypeFilter = None,
+        form: FactForm = None,
         limit: Limit = DEFAULT_PAGE_LIMIT,
         cursor: Cursor = None,
     ) -> str:
