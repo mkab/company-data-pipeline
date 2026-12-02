@@ -98,7 +98,7 @@ curl 'localhost:8001/v1/companies/320193/facts?concept=RevenueFromContractWithCu
 
 The `/v1` API, served to an LLM client over the [Model Context Protocol](https://modelcontextprotocol.io): Claude Code, Claude Desktop or any MCP client can answer questions about the tracked companies' filings and facts. It has one read-only tool per endpoint (`list_companies`, `get_company`, `list_company_filings`, `list_company_facts`, `list_concepts`, `get_concept`, `list_concept_facts`), with the endpoint's params, returning its JSON. An API problem, such as an unknown CIK, comes back as a tool error carrying its `detail`. Paging is the model's to do: it passes `next_cursor` back as `cursor`.
 
-It is an HTTP client of the API ([ADR 0003](docs/adr/0003-mcp-server-is-an-http-client-of-v1.md)), run on the host on stdio (`make mcp`), so it needs the API up and loaded first (`make up`, then the Quickstart). It calls `API_BASE_URL` (`.env`, default `http://localhost:8001`). No API key is needed: the client's own Claude makes the model calls.
+It is an HTTP client of the API ([ADR 0003](docs/adr/0003-mcp-server-is-an-http-client-of-v1.md)), run on the host on stdio (`make mcp`), so it needs the API up and loaded first (`make up`, then the Quickstart). It calls the API on localhost at `API_PORT` (`.env`), or at `API_BASE_URL` when set. No API key is needed: the client's own Claude makes the model calls.
 
 **Claude Code**: the committed [`.mcp.json`](.mcp.json) registers it for this repo. Start Claude Code at the repo root, approve the `company-data-pipeline` server, and ask, for example, "What was Apple's revenue in its latest fiscal year?".
 

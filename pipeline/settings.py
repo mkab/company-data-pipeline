@@ -39,7 +39,8 @@ class EdgarSettings(BaseSettings):
 class McpSettings(BaseSettings):
     """Configuration the MCP server reads from environment variables.
 
-    `API_BASE_URL` is where the API it calls listens, `make up`'s port on the host by default.
+    It calls the API on the host port `make up` publishes, `API_PORT`,
+    unless `API_BASE_URL` names another place.
     It is kept apart from `Settings`,
     so the API starts without it, and the MCP server without a database URL.
     The server runs on the host, where Compose does not pass `.env` on,
@@ -48,7 +49,13 @@ class McpSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    api_base_url: str = "http://localhost:8001"
+    api_port: int = 8001
+    api_base_url: str | None = None
+
+    @property
+    def api_url(self) -> str:
+        """Return where the API listens: `API_BASE_URL`, or `API_PORT` on localhost."""
+        return self.api_base_url or f"http://localhost:{self.api_port}"
 
 
 @cache

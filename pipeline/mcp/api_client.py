@@ -1,3 +1,4 @@
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Self
 
 import httpx2
@@ -5,7 +6,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic_core import to_jsonable_python
 
 from pipeline.api.problems.constants import PROBLEM_MEDIA_TYPE
-from pipeline.api.problems.types import ProblemDetail
+from pipeline.api.problems.types import ProblemDetail, ValidationProblem
 from pipeline.mcp.constants import API_TIMEOUT_SECONDS
 
 if TYPE_CHECKING:
@@ -20,10 +21,26 @@ def query_params(params: Mapping[str, Any]) -> dict[str, Any]:
     return {name: to_jsonable_python(value) for name, value in params.items() if value is not None}
 
 
+def problem_text(body: str) -> str:
+    """Return a problem's `detail`, followed for a 422 by each invalid parameter and why.
+
+    The detail of a 422 is the same whatever was wrong,
+    so the model needs the parameters to correct its call.
+    """
+    problem = ProblemDetail.model_validate_json(body)
+    if problem.status != HTTPStatus.UNPROCESSABLE_CONTENT:
+        return problem.detail
+    invalid = "; ".join(
+        f"{'.'.join(str(part) for part in parameter.location)}: {parameter.message}"
+        for parameter in ValidationProblem.model_validate_json(body).errors
+    )
+    return f"{problem.detail}: {invalid}"
+
+
 def error_text(response: httpx2.Response) -> str:
-    """Return what the model reads of an error response: a problem's `detail`, or the status."""
+    """Return what the model reads of an error response: the problem, or the status."""
     if response.headers.get("content-type") == PROBLEM_MEDIA_TYPE:
-        return ProblemDetail.model_validate_json(response.text).detail
+        return problem_text(response.text)
     return f"The API answered with status {response.status_code}"
 
 
@@ -38,7 +55,7 @@ class ApiClient:
 
     @classmethod
     def from_settings(cls, settings: McpSettings) -> Self:
-        return cls(httpx2.AsyncClient(base_url=settings.api_base_url, timeout=API_TIMEOUT_SECONDS))
+        return cls(httpx2.AsyncClient(base_url=settings.api_url, timeout=API_TIMEOUT_SECONDS))
 
     async def __aenter__(self) -> Self:
         await self._http.__aenter__()

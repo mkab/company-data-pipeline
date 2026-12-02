@@ -26,6 +26,7 @@ make seed-test           # migrate pipeline_test and load the committed EDGAR fi
 make dbt [ARGS=]         # dbt in its container, as the dbt role (default `build`; `ARGS="build --target test"` after seed-test)
 make curated-drift       # compare pipeline_test's curated columns with `pipeline.curated.models`, as the api role (after a test dbt build; in CI)
 make pipeline            # make ingest, then dbt build
+make mcp                 # the MCP server on stdio, on the host, calling the API on API_PORT or API_BASE_URL (after `make up`; `.mcp.json` runs it)
 make lint                # ruff format --check, ruff check, mypy (no fixes), lint-migrations, on the host
 make lint-migrations     # Squawk over each revision's offline SQL (`.squawk.toml`), on the host
 make format              # ruff format, ruff check --fix, on the host

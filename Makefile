@@ -126,7 +126,7 @@ pipeline:
 
 .PHONY: mcp
 mcp:
-	@# On the host, as an HTTP client of the API `make up` serves (API_BASE_URL), so it needs no database role.
+	@# On the host, as an HTTP client of the API `make up` serves (API_PORT, or API_BASE_URL), so it needs no database role.
 	@# stdout is the MCP stream: nothing else may print there
 	@uv run --quiet python -m pipeline.mcp
 

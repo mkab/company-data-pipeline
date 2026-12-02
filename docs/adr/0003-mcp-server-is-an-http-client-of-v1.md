@@ -9,7 +9,7 @@ It could call the curated services in process, as the routers do, or call the `/
 
 ## Decision
 
-- The MCP server (`pipeline/mcp/`) calls `/v1` over HTTP (`ApiClient`, on httpx2), at `API_BASE_URL`, and never opens a database session.
+- The MCP server (`pipeline/mcp/`) calls `/v1` over HTTP (`ApiClient`, on httpx2), on localhost at `API_PORT` (or at `API_BASE_URL`), and never opens a database session.
 - It has one tool per `/v1` endpoint. A tool's params are its endpoint's, with their constraints and descriptions taken from the API's own declarations (the filter models in `pipeline.curated.types`, `pipeline.api.constants`, `pipeline.api.pagination.constants`), and its result is the endpoint's JSON response as served.
 - An API problem reaches the model as a tool error carrying the problem's `detail`, so it can correct its call.
 - It runs on the host, on stdio (`make mcp`, `.mcp.json`), not as a Compose service.
