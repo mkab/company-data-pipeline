@@ -54,8 +54,15 @@ class ApiClient:
         self._http = http
 
     @classmethod
-    def from_settings(cls, settings: McpSettings) -> Self:
-        return cls(httpx2.AsyncClient(base_url=settings.api_url, timeout=API_TIMEOUT_SECONDS))
+    def from_settings(
+        cls, settings: McpSettings, transport: httpx2.AsyncBaseTransport | None = None
+    ) -> Self:
+        """Return a client of the API `settings` names, `transport` standing in for the network."""
+        return cls(
+            httpx2.AsyncClient(
+                base_url=settings.api_url, timeout=API_TIMEOUT_SECONDS, transport=transport
+            )
+        )
 
     async def __aenter__(self) -> Self:
         await self._http.__aenter__()

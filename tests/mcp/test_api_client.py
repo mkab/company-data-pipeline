@@ -13,14 +13,17 @@ from pipeline.curated.enums import PeriodType
 from pipeline.mcp.api_client import ApiClient, query_params
 from pipeline.settings import McpSettings
 
-# Port 1 has no listener,
-# so connecting is refused at once
 UNREACHABLE_API_BASE_URL = "http://localhost:1"
 
 
 def bad_gateway(request: httpx2.Request) -> httpx2.Response:
     """Answer as a proxy in front of a down API might: a plain-text 502."""
     return httpx2.Response(502, text="Bad gateway")
+
+
+def connection_refused(request: httpx2.Request) -> httpx2.Response:
+    """Fail as a call to a port nothing listens on does."""
+    raise httpx2.ConnectError("Connection refused", request=request)
 
 
 def test_query_params_leave_out_each_none() -> None:
@@ -46,7 +49,7 @@ async def test_an_error_that_is_no_problem_is_reported_by_its_status() -> None:
 async def test_an_unreachable_api_is_reported_with_its_url() -> None:
     settings = McpSettings(api_base_url=UNREACHABLE_API_BASE_URL)
 
-    async with ApiClient.from_settings(settings) as api:
+    async with ApiClient.from_settings(settings, httpx2.MockTransport(connection_refused)) as api:
         with pytest.raises(
             ToolError,
             match=r"^The API at http://localhost:1 is unreachable: is it running \(`make up`\)\?$",
