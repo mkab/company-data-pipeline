@@ -5,6 +5,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic_core import to_jsonable_python
 
 from pipeline.api.problems.constants import PROBLEM_MEDIA_TYPE
+from pipeline.api.problems.types import ProblemDetail
 from pipeline.mcp.constants import API_TIMEOUT_SECONDS
 
 if TYPE_CHECKING:
@@ -22,8 +23,7 @@ def query_params(params: Mapping[str, Any]) -> dict[str, Any]:
 def error_text(response: httpx2.Response) -> str:
     """Return what the model reads of an error response: a problem's `detail`, or the status."""
     if response.headers.get("content-type") == PROBLEM_MEDIA_TYPE:
-        detail: str = response.json()["detail"]
-        return detail
+        return ProblemDetail.model_validate_json(response.text).detail
     return f"The API answered with status {response.status_code}"
 
 

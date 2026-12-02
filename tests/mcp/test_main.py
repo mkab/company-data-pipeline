@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from mcp.server.mcpserver import MCPServer
 
 from pipeline.mcp.__main__ import main
-from tests.mcp.fakes import StdioRecorder
+from tests.mcp.recorders import StdioRecorder
 
 if TYPE_CHECKING:
     import pytest

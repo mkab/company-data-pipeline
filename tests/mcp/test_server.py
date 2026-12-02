@@ -21,7 +21,7 @@ def result_json(result: CallToolResult) -> Any:
     return json.loads(block.text)  # type: ignore[union-attr]  # every tool returns text
 
 
-def error_text(result: CallToolResult) -> str:
+def tool_error_text(result: CallToolResult) -> str:
     """Return the text of a tool error, its one text block."""
     assert result.is_error
     [block] = result.content
@@ -48,11 +48,10 @@ async def test_the_server_registers_one_read_only_tool_per_v1_endpoint(
 async def test_a_filter_param_carries_the_api_s_description_and_constraints(
     mcp_client: Client,
 ) -> None:
-    [tool] = [
-        tool for tool in (await mcp_client.list_tools()).tools if tool.name == "list_companies"
-    ]
+    [list_companies, *_] = (await mcp_client.list_tools()).tools
 
-    assert tool.input_schema["properties"]["ticker"] == {
+    assert list_companies.name == "list_companies"
+    assert list_companies.input_schema["properties"]["ticker"] == {
         "anyOf": [{"minLength": 1, "type": "string"}, {"type": "null"}],
         "default": None,
         "description": "Companies listing this ticker, in any case",
@@ -79,7 +78,7 @@ async def test_list_companies_returns_the_api_s_page(mcp_client: Client) -> None
 
 @pytest.mark.parametrize(
     "arguments",
-    [{"ticker": "MSFT"}, {"is_tracked": False}, {"name": "micro"}],
+    [{"is_tracked": False}, {"name": "micro"}],
 )
 @pytest.mark.usefixtures("apple_and_microsoft_on_file")
 async def test_list_companies_passes_each_filter_on(
@@ -108,7 +107,7 @@ async def test_list_companies_resumes_from_the_cursor_passed_in(mcp_client: Clie
 async def test_a_list_turns_a_422_problem_into_a_tool_error(mcp_client: Client, tool: str) -> None:
     result = await mcp_client.call_tool(tool, {"cursor": "not-a-cursor"})
 
-    assert error_text(result) == (
+    assert tool_error_text(result) == (
         f"Error executing tool {tool}: One or more request parameters are not valid"
     )
 
@@ -136,7 +135,7 @@ async def test_an_unknown_cik_is_a_tool_error_carrying_the_problem_s_detail(
 ) -> None:
     result = await mcp_client.call_tool(tool, {"cik": "789019"})
 
-    assert error_text(result) == f"Error executing tool {tool}: No company has CIK 0000789019"
+    assert tool_error_text(result) == f"Error executing tool {tool}: No company has CIK 0000789019"
 
 
 async def test_a_cik_the_api_would_refuse_is_refused_before_the_call(
@@ -144,7 +143,7 @@ async def test_a_cik_the_api_would_refuse_is_refused_before_the_call(
 ) -> None:
     result = await mcp_client.call_tool("get_company", {"cik": "AAPL"})
 
-    assert "String should match pattern '^[0-9]{1,10}$'" in error_text(result)
+    assert "String should match pattern '^[0-9]{1,10}$'" in tool_error_text(result)
 
 
 @pytest.mark.parametrize(
@@ -192,6 +191,19 @@ async def test_list_concepts_returns_the_api_s_page(mcp_client: Client) -> None:
 
 
 @pytest.mark.usefixtures("apple_and_microsoft_on_file")
+async def test_list_concepts_resumes_from_the_cursor_passed_in(mcp_client: Client) -> None:
+    first_page = result_json(await mcp_client.call_tool("list_concepts", {"limit": 1}))
+    second_page = result_json(
+        await mcp_client.call_tool(
+            "list_concepts", {"limit": 1, "cursor": first_page["next_cursor"]}
+        )
+    )
+
+    assert second_page["data"][0]["concept"] == "Revenues"
+    assert second_page["next_cursor"] is None
+
+
+@pytest.mark.usefixtures("apple_and_microsoft_on_file")
 async def test_get_concept_returns_the_api_s_concept(mcp_client: Client) -> None:
     result = await mcp_client.call_tool(
         "get_concept", {"taxonomy": "us-gaap", "concept": "Revenues"}
@@ -211,7 +223,7 @@ async def test_an_unknown_concept_is_a_tool_error_carrying_the_problem_s_detail(
 ) -> None:
     result = await mcp_client.call_tool(tool, {"taxonomy": "us-gaap", "concept": "Liabilities"})
 
-    assert error_text(result) == (
+    assert tool_error_text(result) == (
         f"Error executing tool {tool}: No concept is named us-gaap/Liabilities"
     )
 

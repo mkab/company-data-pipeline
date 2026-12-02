@@ -16,6 +16,7 @@ from pipeline.api.constants import CIK_DESCRIPTION, CIK_PATTERN
 from pipeline.api.pagination.constants import (
     CURSOR_DESCRIPTION,
     DEFAULT_PAGE_LIMIT,
+    LIMIT_DESCRIPTION,
     MAX_PAGE_LIMIT,
 )
 from pipeline.curated.enums import PeriodType  # noqa: TC001  # read at runtime, as above
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
 Cik = Annotated[str, Field(pattern=CIK_PATTERN, description=CIK_DESCRIPTION)]
 Taxonomy = Annotated[str, Field(min_length=1, description=TAXONOMY_DESCRIPTION)]
 ConceptName = Annotated[str, Field(min_length=1, description=CONCEPT_DESCRIPTION)]
-Limit = Annotated[int, Field(ge=1, le=MAX_PAGE_LIMIT, description="The most rows a page holds")]
+Limit = Annotated[int, Field(ge=1, le=MAX_PAGE_LIMIT, description=LIMIT_DESCRIPTION)]
 Cursor = Annotated[str | None, Field(description=CURSOR_DESCRIPTION)]
 
 READ_ONLY = ToolAnnotations(read_only_hint=True)
