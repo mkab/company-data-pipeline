@@ -2,7 +2,7 @@
 FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
 
 
-FROM python:3.14-slim-trixie AS base
+FROM python:3.15-slim-trixie AS base
 
 COPY --from=uv /uv /uvx /bin/
 
