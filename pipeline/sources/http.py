@@ -2,6 +2,7 @@ import asyncio
 import logging
 import time
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Self
 
@@ -40,17 +41,23 @@ RETRYABLE_STATUSES = frozenset(
 RETRY_AFTER_STATUSES = frozenset({HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.SERVICE_UNAVAILABLE})
 
 
-def retry_after_backoff(status: int, retry_after: str | None, *, wait_max: float) -> float | None:
+def retry_after_backoff(
+    status: int, retry_after: str | None, *, wait_max: float, now: datetime
+) -> float | None:
     """Return the wait a 429 or 503 asks for in seconds, capped at `wait_max`.
 
-    None means the normal backoff applies:
-    another status, no header, or a value that is not a number of seconds (such as an HTTP date).
+    `Retry-After` is either a number of seconds or an HTTP date, read against `now`.
+    None means the normal backoff applies: another status, no header, or a value that is neither.
     """
     if status not in RETRY_AFTER_STATUSES or retry_after is None:
         return None
-    if not retry_after.isdigit():
+    if retry_after.isdigit():
+        return min(float(retry_after), wait_max)
+    try:
+        retry_at = parsedate_to_datetime(retry_after)
+    except ValueError:
         return None
-    return min(float(retry_after), wait_max)
+    return min(float((retry_at - now).seconds), wait_max)
 
 
 class MinimumIntervalLimiter:
@@ -192,7 +199,10 @@ class SourceClient:
         if not isinstance(error, RetryableStatusError):
             return False
         backoff = retry_after_backoff(
-            error.response.status, error.retry_after, wait_max=self._settings.wait_max
+            error.response.status,
+            error.retry_after,
+            wait_max=self._settings.wait_max,
+            now=datetime.now(UTC),
         )
         if backoff is None:
             return True

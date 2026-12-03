@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import httpx2
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     )
 
 URL = "https://example.com/data.json"
+NOW = datetime(2026, 11, 26, 9, 30, tzinfo=UTC)
 
 
 def make_settings(
@@ -179,21 +180,35 @@ async def test_a_transport_error_on_every_attempt_makes_the_source_unavailable()
 def test_a_seconds_retry_after_on_429_or_503_sets_the_backoff_capped_at_wait_max(
     status: int, retry_after: str, backoff: float
 ) -> None:
-    assert retry_after_backoff(status, retry_after, wait_max=30.0) == backoff
+    assert retry_after_backoff(status, retry_after, wait_max=30.0, now=NOW) == backoff
 
 
 @pytest.mark.parametrize(
     ("status", "retry_after"),
     [
         (429, None),
-        (429, "Wed, 26 Nov 2026 09:30:00 GMT"),
         (503, "-5"),
+        (429, "soon"),
         (500, "7"),
         (502, "7"),
     ],
 )
 def test_other_retries_keep_the_normal_backoff(status: int, retry_after: str | None) -> None:
-    assert retry_after_backoff(status, retry_after, wait_max=30.0) is None
+    assert retry_after_backoff(status, retry_after, wait_max=30.0, now=NOW) is None
+
+
+@pytest.mark.parametrize(
+    ("status", "retry_after", "backoff"),
+    [
+        (429, "Thu, 26 Nov 2026 09:30:12 GMT", 12.0),
+        (503, "Thu, 26 Nov 2026 09:30:12 GMT", 12.0),
+        (429, "Thu, 26 Nov 2026 09:35:00 GMT", 30.0),
+    ],
+)
+def test_an_http_date_retry_after_on_429_or_503_waits_until_then_capped_at_wait_max(
+    status: int, retry_after: str, backoff: float
+) -> None:
+    assert retry_after_backoff(status, retry_after, wait_max=30.0, now=NOW) == backoff
 
 
 @pytest.mark.anyio
