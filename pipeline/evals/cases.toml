@@ -1,0 +1,104 @@
+# The questions the evals ask the model, each with the one answer that passes:
+# `expected_number` (with an optional `unit` and absolute `tolerance`, 0 by default),
+# `expected_cik`, `expected_name` or `no_data = true`.
+# `required_tools` is optional.
+#
+# Every expected answer comes from the EDGAR fixtures in `pipeline/seed_test/fixtures`,
+# which hold a few entries per company, never from the live data.
+# A change to a fixture that moves an answer changes its case too
+
+# Companies and tickers
+
+[[cases]]
+id = "cik-of-brk-a"
+question = "What is the CIK of the company with the ticker BRK-A?"
+expected_cik = 1067983
+required_tools = ["list_companies"]
+
+[[cases]]
+id = "berkshire-ticker-count"
+question = "How many tickers does Berkshire Hathaway have?"
+expected_number = 2
+
+# Picking the right period
+
+[[cases]]
+id = "jpmorgan-revenue-2007"
+question = "What was JPMorgan Chase's revenue for the full year 2007?"
+expected_number = 71372000000
+unit = "USD"
+
+[[cases]]
+id = "jpmorgan-revenue-2008-q2"
+question = "What was JPMorgan Chase's revenue for the second quarter of 2008?"
+expected_number = 18399000000
+unit = "USD"
+
+[[cases]]
+id = "jpmorgan-revenue-2008-first-half"
+question = "What was JPMorgan Chase's revenue for the first six months of 2008?"
+expected_number = 35289000000
+unit = "USD"
+
+[[cases]]
+id = "berkshire-revenue-2008"
+question = "What was Berkshire Hathaway's revenue for the full year 2008?"
+expected_number = 107786000000
+unit = "USD"
+
+# A foreign private issuer, with `ifrs-full` facts in DKK
+
+[[cases]]
+id = "novo-nordisk-revenue-2017"
+question = "What was Novo Nordisk's revenue in 2017?"
+expected_number = 111696000000
+unit = "DKK"
+
+[[cases]]
+id = "novo-nordisk-employees-2018"
+question = "How many employees did Novo Nordisk have at the end of 2018?"
+expected_number = 43202
+
+# Across companies
+
+[[cases]]
+id = "higher-revenue-2007"
+question = """
+Which company had the higher revenue in 2007, JPMorgan Chase or Berkshire Hathaway? \
+Answer with its CIK."""
+expected_cik = 1067983
+
+# A reported 0 is a value, not missing data
+
+[[cases]]
+id = "berkshire-shares-outstanding-2010-04-30"
+question = """
+What value did Berkshire Hathaway report for `dei:EntityCommonStockSharesOutstanding` \
+at 2010-04-30?"""
+expected_number = 0
+
+# Filings
+
+[[cases]]
+id = "jpmorgan-424b2-count"
+question = "How many 424B2 filings are on file for JPMorgan Chase?"
+expected_number = 3
+required_tools = ["list_company_filings"]
+
+# The data is not there: a company with no company facts,
+# one that is not in the fixtures beyond its ticker, and a period not on file
+
+[[cases]]
+id = "generation-essentials-revenue-2025"
+question = "What was Generation Essentials Group's revenue in 2025?"
+no_data = true
+
+[[cases]]
+id = "apple-revenue-2025"
+question = "What was Apple's revenue for fiscal 2025?"
+no_data = true
+
+[[cases]]
+id = "jpmorgan-revenue-2024"
+question = "What was JPMorgan Chase's revenue in 2024?"
+no_data = true

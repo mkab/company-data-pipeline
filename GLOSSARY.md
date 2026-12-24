@@ -83,3 +83,13 @@ _Avoid_: Agent, plugin, connector
 **MCP tool**:
 One operation the MCP server offers a model, mirroring one `/v1` endpoint: its params are the endpoint's, and its result is the endpoint's JSON response.
 _Avoid_: Function, command, action
+
+### Evals
+
+**Eval case**:
+A question about the companies, with the one answer that passes: a number, a CIK, a name, or that the data is not there. It can also name the MCP tools the model must call.
+_Avoid_: Test case, prompt, sample
+
+**Pass rate**:
+The share of runs that passed, out of all the runs, for one eval case or for all of them. A run that ended without an answer counts as failed.
+_Avoid_: Score, accuracy, success rate
