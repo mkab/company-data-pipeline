@@ -2,7 +2,7 @@ import pydantic
 import pytest
 
 from pipeline.evals.types import SubmittedAnswer
-from tests.evals.factories import EvalRunFactory
+from tests.evals.factories import EvalReportFactory, EvalRunFactory
 
 
 def test_a_run_counts_every_tool_call_repeats_included() -> None:
@@ -45,3 +45,8 @@ def test_a_run_with_neither_or_both_of_an_answer_and_a_reason_is_refused(
         pydantic.ValidationError, match="A run has either an answer or the reason it has none"
     ):
         EvalRunFactory.build(answer=answer, no_answer_reason=no_answer_reason)
+
+
+def test_a_report_with_no_run_is_refused() -> None:
+    with pytest.raises(pydantic.ValidationError, match="List should have at least 1 item"):
+        EvalReportFactory.build(graded_runs=[])
