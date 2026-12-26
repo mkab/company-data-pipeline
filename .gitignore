@@ -227,3 +227,6 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
+
+# Evals: the full results (the summary, docs/evals/latest.md, is committed)
+eval-results/

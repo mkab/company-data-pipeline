@@ -8,6 +8,12 @@ if TYPE_CHECKING:
 # so a change to an expected answer is a reviewed PR
 EVAL_CASES_PATH = Path(__file__).parent / "cases.toml"
 
+REPOSITORY_ROOT = Path(__file__).parents[2]
+# Gitignored: the full results, one file per report
+EVAL_RESULTS_DIR = REPOSITORY_ROOT / "eval-results"
+# Committed: what a reader sees without running the evals
+LATEST_SUMMARY_PATH = REPOSITORY_ROOT / "docs" / "evals" / "latest.md"
+
 MAX_MODEL_CALLS = 15
 
 # Per reply, thinking included

@@ -1,7 +1,14 @@
 from decimal import Decimal
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    model_validator,
+)
 
 
 class EvalCase(BaseModel):
@@ -112,3 +119,34 @@ class Grade(BaseModel):
 
     passed: bool
     reason: str | None = None
+
+
+class GradedRun(BaseModel):
+    """One run of the case `case_id`, with its grade."""
+
+    case_id: str
+    run: EvalRun
+    grade: Grade
+
+
+class EvalReport(BaseModel):
+    """Every graded run of one execution of the evals, repeats included.
+
+    `started_at` is when the execution started, and `model_id` the model that answered.
+    """
+
+    model_id: str
+    started_at: AwareDatetime
+    # With no run there is no pass rate, and nothing to report
+    graded_runs: list[GradedRun] = Field(min_length=1)
+
+
+class CaseSummary(BaseModel):
+    """The runs of one case added up: tool calls and tokens are totals over its runs."""
+
+    case_id: str
+    passed_runs: int
+    total_runs: int
+    tool_calls: int
+    input_tokens: int
+    output_tokens: int
